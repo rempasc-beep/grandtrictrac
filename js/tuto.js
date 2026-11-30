@@ -48,6 +48,7 @@ const TUTO_TXT = {
     'coin-repos': { t: 'Le coin de repos', a: 'marche', x:
       'Votre <b>coin de repos</b> est la dernière flèche en bas à droite. Il ne se prend qu\'avec deux dames à la fois, ' +
       'dans le même coup, et on ne peut jamais y laisser une dame seule : les deux dernières en repartent ensemble. ' +
+      "Une dame seule peut seulement y passer, en jouant tout d'une. " +
       'Tenir son coin est précieux, pour les points comme pour le jeu.' },
     'puissance': { t: 'Prendre le coin par puissance', a: 'marche', x:
       "Votre coin et celui de l'adversaire sont vides, et vos dés amèneraient deux dames sur le coin adverse. Comme vous " +
@@ -148,12 +149,13 @@ const TUTO_TXT = {
       "sans que l'adversaire en marque un seul depuis son premier, gagne une partie double. Le pavillon reste au milieu " +
       "de la bande de gauche tant qu'un seul joueur a des trous. Quand l'adversaire en marque un à son tour, le pavillon " +
       "passe à son trou de départ : c'est lui, désormais, qui fait ses trous d'affilée. Si le premier joueur marque de " +
-      "nouveau, plus personne ne les fait d'affilée et le pavillon est mis hors jeu : la grande bredouille n'est plus possible." },
+      "nouveau, plus personne ne les fait d'affilée et le pavillon reprend sa place au milieu : les deux fichets en route " +
+      "disent que la grande bredouille n'est plus possible." },
     'pavillon-ecrire': { t: 'Le pavillon', a: 'ecrire', x:
       'Le <b>pavillon</b>, petit drapeau, montre qui fait ses trous d\'affilée. Il reste au milieu de la bande de gauche ' +
       "tant qu'un seul joueur a des trous. Quand l'adversaire en marque un à son tour, le pavillon passe à son trou de " +
       "départ : c'est lui, désormais, qui fait ses trous d'affilée. Si le premier joueur marque de nouveau, plus personne " +
-      "ne les fait d'affilée et le pavillon est mis hors jeu. Qui gagne le marqué avec ses trous d'affilée voit ses points " +
+      "ne les fait d'affilée et le pavillon reprend sa place au milieu. Qui gagne le marqué avec ses trous d'affilée voit ses points " +
       'compter double (petite bredouille, de 6 à 11 trous) ou quadruple (grande bredouille, 12 trous et plus).' },
     'tenir-aller': { t: "Tenir ou s'en aller", a: 'trous', x:
       'Vous avez gagné un trou sur votre propre jet, ou par une école : vous choisissez. <b>Tenir</b> : la relevée continue ' +
@@ -226,6 +228,7 @@ const TUTO_TXT = {
     'coin-repos': { t: 'The coin de repos', a: 'marche', x:
       'Your <b>coin de repos</b> is the last flèche at the bottom right. It can only be taken by two dames at once, ' +
       'in the same move, and a single dame may never be left there: the last two leave it together. ' +
+      "A single dame may only pass through it, playing tout d'une. " +
       'Holding your coin is valuable, for points as well as for play.' },
     'puissance': { t: 'Taking the coin par puissance', a: 'marche', x:
       'Your coin and the opponent\'s are empty, and your dice would bring two dames onto the opponent\'s coin. Since you ' +
@@ -324,13 +327,13 @@ const TUTO_TXT = {
       'whoever marks 12 trous in a row, the opponent marking none since their first, wins a double game. The pavillon ' +
       'stays in the middle of the left rail as long as only one player has trous. When the opponent marks one in turn, ' +
       'the pavillon moves to their starting hole: they are now the one making their trous in a row. If the first player ' +
-      'marks again, nobody has their trous in a row any more and the pavillon is put out of play: the grande bredouille ' +
-      'is no longer possible.' },
+      'marks again, nobody has their trous in a row any more and the pavillon goes back to the middle: the two fichets ' +
+      'on their way show that the grande bredouille is no longer possible.' },
     'pavillon-ecrire': { t: 'The pavillon', a: 'ecrire', x:
       'The <b>pavillon</b>, a small flag, shows who is making their trous in a row. It stays in the middle of the left rail ' +
       'as long as only one player has trous. When the opponent marks one in turn, the pavillon moves to their starting ' +
       'hole: they are now the one making their trous in a row. If the first player marks again, nobody makes them in a ' +
-      'row any more and the pavillon is put out of play. Whoever wins the marqué with their trous in a row sees their ' +
+      'row any more and the pavillon goes back to the middle. Whoever wins the marqué with their trous in a row sees their ' +
       'points count double (petite bredouille, 6 to 11 trous) or four times (grande bredouille, 12 trous or more).' },
     'tenir-aller': { t: 'Tenir or s\'en aller', a: 'trous', x:
       'You have won a trou on your own roll, or through an école: you choose. <b>Tenir</b> (stay): the relevée goes on ' +

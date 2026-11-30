@@ -428,14 +428,13 @@ function renderMarque(svg) {
    reste au milieu tant que l'adversaire n'en a pas ; ensuite, il est au trou de départ de celui qui
    a fait tous ses trous d'affilée depuis ceux de l'adversaire (il peut encore gagner en grande
    bredouille, ou gagnerait le marqué en bredouille) ; si l'adversaire l'a interrompu, plus personne
-   ne peut l'être : le pavillon est mis hors jeu, au trou du milieu de la bande de droite.
+   ne peut l'être : le pavillon reprend sa place au milieu de la bande de gauche (les deux fichets
+   partis suffisent à dire que la bredouille n'est plus possible).
    pv : second joueur à avoir marqué un trou (null : un seul joueur a des trous). */
 function renderPavillonAffilee(svg, st, pv) {
   const c = pv === null ? st.premierTrou : st.affilee[WHITE] ? WHITE : st.affilee[BLACK] ? BLACK : null;
   const y = pv === null || c === null ? BH / 2 : startY(c);
-  const x = c === null ? FRAME_X + FRAME_W - SIDE / 2 : MARK_START_X;
-  const pg = drawPavillon(svg, x, y);
-  if (c === null) pg.setAttribute('transform', `translate(${2 * x},0) scale(-1,1)`);   // drapeau tourné vers le tablier
+  const pg = drawPavillon(svg, MARK_START_X, y);
   const e = ecrire();
   el('title', {}, pg).textContent = c === null ? t(e ? 'pavillonHorsJeu' : 'pavillonFini')
     : t(e ? 'pavillonAffilee' : 'pavillonAttente', colorName(c));

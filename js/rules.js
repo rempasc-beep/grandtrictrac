@@ -115,10 +115,11 @@ function blockedFn(st, me) {
 
 /* Destination d'un pas (1..24, 25 = sortie) ou 0 si illégal.
    blocked(t) : flèche interdite (voir blockedFn).
-   flags : état transitoire dans le coup (prise / abandon du coin en cours). */
+   flags : état transitoire dans le coup (prise / abandon du coin en cours) ; une dame seule
+   arrivée sur son coin vide (pendingTake) peut en repartir : elle n'y fait que passer, tout d'une. */
 function stepDest(m, off, blocked, from, die, flags) {
   if (m[from] === 0) return 0;
-  if (from === COIN && m[COIN] === 1 && !flags.pendingLeave) return 0;
+  if (from === COIN && m[COIN] === 1 && !flags.pendingLeave && !flags.pendingTake) return 0;
   const to = from + die;
   if (to > 24) {
     if (!allInLast(m, off)) return 0;
@@ -133,6 +134,7 @@ function stepDest(m, off, blocked, from, die, flags) {
 
 /* Tous les coups légaux (séquences de pas) pour le joueur me avec les dés d1,d2.
    Les doublets ne se jouent que deux fois. On doit jouer le plus de dés possible.
+   Une dame seule peut passer par son coin vide en jouant tout d'une, sans s'y arrêter.
    Chaque coup : { steps:[{from,to,die}], final:Int8Array, off, puissance } */
 function genMoves(st, me, d1, d2) {
   const m0 = st.b[me], th = st.b[1 - me];
@@ -157,7 +159,8 @@ function genMoves(st, me, d1, d2) {
       if (flags.pendingLeave && from !== COIN) continue;
       const to = stepDest(m, off, blocked, from, die, flags);
       if (!to) continue;
-      if (flags.pendingTake && to !== COIN) continue;
+      /* dame seule sur le coin vide : une seconde l'y rejoint (prise du coin), ou elle repart (passage) */
+      if (flags.pendingTake && to !== COIN && from !== COIN) continue;
       const nf = { pendingTake: to === COIN && m[COIN] === 0, pendingLeave: from === COIN && m[COIN] === 2 };
       m[from]--; if (to === OFF) off++; else m[to]++;
       any = true;
@@ -538,7 +541,7 @@ function noteTrou(st, who, avant) {
    tant que l'un des joueurs n'a pas de trou (celui qui en a fait ses trous d'affilée).
    Le second joueur à marquer un trou le prend et le plante dans le trou de départ que son fichet
    vient de quitter : c'est lui qui fait désormais ses trous d'affilée ; si le premier marque de
-   nouveau, personne ne les fait plus et le pavillon est mis hors jeu (st.affilee, js/ui.js).
+   nouveau, personne ne les fait plus et le pavillon reprend sa place au milieu (st.affilee, js/ui.js).
    st.premierTrou (joueur qui a marqué le premier trou, null : personne) est tenu à jour d'après les
    trous, qui peuvent reculer quand on rectifie une marque (école). Renvoie le joueur qui a pris
    le pavillon, ou null s'il est encore au milieu. */
