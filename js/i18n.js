@@ -58,7 +58,7 @@ const I18N = {
     bredouilleJeton: 'Jeton de bredouille',
     pavillonMilieu: "Pavillon : personne n'a encore de trou",
     pavillonAttente: name => `Pavillon : ${name} a fait tous ses trous d'affilée, il peut encore gagner en grande bredouille`,
-    pavillonFini: "Pavillon hors jeu : aucun joueur n'a fait ses trous d'affilée, plus de grande bredouille",
+    pavillonFini: "Pavillon au milieu : aucun joueur n'a fait ses trous d'affilée (les deux fichets sont en route), plus de grande bredouille",
     roll: 'Lancer les dés', rollTitle: 'Lancer les dés (Espace)', space: 'espace',
     okTitle: 'Continuer (Espace)', undo: 'Annuler', undoTitle: 'Annuler le coup',
     /* étiquettes de points */
@@ -169,7 +169,7 @@ const I18N = {
     detteVous: n => `Vous devez ${n} louis d'or à l'ordinateur.`,
     detteOrdi: n => `L'ordinateur vous doit ${n} louis d'or.`,
     detteNulle: "Personne ne doit rien : chacun garde ses louis d'or.",
-    pavillonHorsJeu: "Pavillon hors jeu : aucun joueur n'a fait ses trous d'affilée",
+    pavillonHorsJeu: "Pavillon au milieu : aucun joueur n'a fait ses trous d'affilée (les deux fichets sont en route)",
     pavillonAffilee: name => `Pavillon : ${name} a fait tous ses trous d'affilée (marqué en bredouille)`,
   },
   en: {
@@ -213,7 +213,7 @@ const I18N = {
     bredouilleJeton: 'Jeton de bredouille',
     pavillonMilieu: 'Pavillon: nobody has a trou yet',
     pavillonAttente: name => `Pavillon: ${name} made all their trous in a row and can still win en grande bredouille`,
-    pavillonFini: 'Pavillon out of play: neither player made their trous in a row, no more grande bredouille',
+    pavillonFini: 'Pavillon in the middle: neither player made their trous in a row (both fichets are on their way), no more grande bredouille',
     roll: 'Roll the dice', rollTitle: 'Roll the dice (Space)', space: 'space',
     okTitle: 'Continue (Space)', undo: 'Undo', undoTitle: 'Undo the move',
     faux: 'À faux', coin: 'Coin battu', deuxTables: 'Jan de deux tables', contreDeuxTables: 'Contre-jan de deux tables',
@@ -317,7 +317,7 @@ const I18N = {
     detteVous: n => `You owe the computer ${n} louis d'or.`,
     detteOrdi: n => `The computer owes you ${n} louis d'or.`,
     detteNulle: "Nobody owes anything: everyone keeps their louis d'or.",
-    pavillonHorsJeu: 'Pavillon out of play: neither player made their trous in a row',
+    pavillonHorsJeu: 'Pavillon in the middle: neither player made their trous in a row (both fichets are on their way)',
     pavillonAffilee: name => `Pavillon: ${name} made all their trous in a row (marqué en bredouille)`,
   },
 };
