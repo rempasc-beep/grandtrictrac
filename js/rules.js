@@ -106,17 +106,24 @@ function canStillFill(m, lo) {
 
 /* Flèches (numérotation de me) où me ne peut pas poser de dame : celles que tient
    l'adversaire, et ses jans tant qu'il peut encore les remplir : son grand jan
-   (ses flèches 7..12 = nos 13..18) et son petit jan (ses 1..6 = nos 19..24). */
+   (ses flèches 7..12 = nos 13..18) et son petit jan (ses 1..6 = nos 19..24).
+   blocked.held(t) : flèche tenue par l'adversaire. Une flèche vide d'un jan qu'il peut
+   encore remplir sert de repos à une dame qui joue tout d'une : on y passe sans s'y arrêter. */
 function blockedFn(st, me) {
   const th = st.b[1 - me];
   const grand = canStillFill(th, 7), petit = canStillFill(th, 1);
-  return t => th[25 - t] > 0 || (grand && t >= 13 && t <= 18) || (petit && t >= 19);
+  const held = t => th[25 - t] > 0;
+  const blocked = t => held(t) || (grand && t >= 13 && t <= 18) || (petit && t >= 19);
+  blocked.held = held;
+  return blocked;
 }
 
 /* Destination d'un pas (1..24, 25 = sortie) ou 0 si illégal.
    blocked(t) : flèche interdite (voir blockedFn).
    flags : état transitoire dans le coup (prise / abandon du coin en cours) ; une dame seule
-   arrivée sur son coin vide (pendingTake) peut en repartir : elle n'y fait que passer, tout d'une. */
+   arrivée sur son coin vide (pendingTake) peut en repartir : elle n'y fait que passer, tout d'une.
+   flags.transit : le pas peut s'arrêter sur une flèche vide d'un jan adverse encore remplissable,
+   à condition que la même dame en reparte aussitôt (tout d'une). */
 function stepDest(m, off, blocked, from, die, flags) {
   if (m[from] === 0) return 0;
   if (from === COIN && m[COIN] === 1 && !flags.pendingLeave && !flags.pendingTake) return 0;
@@ -127,7 +134,7 @@ function stepDest(m, off, blocked, from, die, flags) {
     return OFF;
   }
   if (to === ADV_COIN) return 0;
-  if (blocked(to)) return 0;
+  if (blocked(to) && !(flags.transit && !blocked.held(to))) return 0;
   if (to === COIN && m[COIN] === 1 && !flags.pendingTake) return 0;
   return to;
 }
@@ -135,7 +142,9 @@ function stepDest(m, off, blocked, from, die, flags) {
 /* Tous les coups légaux (séquences de pas) pour le joueur me avec les dés d1,d2.
    Les doublets ne se jouent que deux fois. On doit jouer le plus de dés possible.
    Une dame seule peut passer par son coin vide en jouant tout d'une, sans s'y arrêter.
-   Chaque coup : { steps:[{from,to,die}], final:Int8Array, off, puissance } */
+   Une dame peut aussi passer, tout d'une, par une flèche vide d'un jan que l'adversaire peut
+   encore remplir, sans s'y arrêter : ce pas de passage est marqué transit.
+   Chaque coup : { steps:[{from,to,die,transit?}], final:Int8Array, off, puissance } */
 function genMoves(st, me, d1, d2) {
   const m0 = st.b[me], th = st.b[1 - me];
   const thAt = t => th[25 - t];
@@ -146,30 +155,35 @@ function genMoves(st, me, d1, d2) {
   let off = st.off[me];
 
   function finish(steps, flags) {
-    if (flags.pendingTake || flags.pendingLeave) return;
+    if (flags.pendingTake || flags.pendingLeave || flags.pendingPass) return;
     if (steps.length === 0) return;
     out.push({ steps, final: Int8Array.from(m), off, puissance: false });
   }
   function rec(dice, idx, steps, flags) {
     if (idx === dice.length) { finish(steps, flags); return; }
     const die = dice[idx];
+    /* passage tout d'une par un jan adverse fermé : seulement au premier des deux dés */
+    const transit = idx < dice.length - 1 && !flags.pendingTake && !flags.pendingLeave;
+    const sf = transit ? Object.assign({}, flags, { transit }) : flags;
     let any = false;
     for (let from = 1; from <= 24; from++) {
       if (m[from] === 0) continue;
       if (flags.pendingLeave && from !== COIN) continue;
-      const to = stepDest(m, off, blocked, from, die, flags);
+      if (flags.pendingPass && from !== flags.pendingPass) continue;
+      const to = stepDest(m, off, blocked, from, die, sf);
       if (!to) continue;
       /* dame seule sur le coin vide : une seconde l'y rejoint (prise du coin), ou elle repart (passage) */
       if (flags.pendingTake && to !== COIN && from !== COIN) continue;
-      const nf = { pendingTake: to === COIN && m[COIN] === 0, pendingLeave: from === COIN && m[COIN] === 2 };
+      const pass = to !== OFF && blocked(to);
+      const nf = { pendingTake: to === COIN && m[COIN] === 0, pendingLeave: from === COIN && m[COIN] === 2, pendingPass: pass ? to : 0 };
       m[from]--; if (to === OFF) off++; else m[to]++;
       any = true;
-      rec(dice, idx + 1, steps.concat([{ from, to, die }]), nf);
+      rec(dice, idx + 1, steps.concat([pass ? { from, to, die, transit: true } : { from, to, die }]), nf);
       m[from]++; if (to === OFF) off--; else m[to]--;
     }
     if (!any) finish(steps, flags);
   }
-  for (const dice of orders) rec(dice, 0, [], { pendingTake: false, pendingLeave: false });
+  for (const dice of orders) rec(dice, 0, [], { pendingTake: false, pendingLeave: false, pendingPass: 0 });
 
   let maxLen = 0;
   for (const mv of out) if (mv.steps.length > maxLen) maxLen = mv.steps.length;
@@ -290,7 +304,7 @@ function pathsOk(blocked, T) {
   for (const t of T) {
     if (blocked(t.to)) return false;
     if (t.dice.length === 2) {
-      const ok = v => v !== ADV_COIN && !blocked(v);
+      const ok = v => v !== ADV_COIN && !blocked.held(v);   // repos : on peut passer par un jan adverse fermé
       if (!ok(t.from + t.dice[0]) && !ok(t.from + t.dice[1])) return false;
     }
   }

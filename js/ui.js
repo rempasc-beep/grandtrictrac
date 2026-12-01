@@ -996,7 +996,8 @@ function nextSteps() {
   return consistentSeqs().filter(mv => mv.steps.length > n).map(mv => mv.steps[n]);
 }
 /* Destinations de la dame en from (numérotation du joueur) -> pas à jouer : un dé,
-   ou les dés restants tout d'une (la même dame enchaîne). On garde le chemin le plus court. */
+   ou les dés restants tout d'une (la même dame enchaîne). On garde le chemin le plus court.
+   La flèche de passage d'un jan adverse fermé (pas transit) n'est pas une destination. */
 function pathsFrom(from) {
   const n = G.prefix.length, res = new Map();
   for (const mv of consistentSeqs()) {
@@ -1006,6 +1007,7 @@ function pathsFrom(from) {
       if (s.from !== pos) break;
       path.push(s);
       pos = s.to;
+      if (s.transit) continue;
       if (!res.has(pos) || res.get(pos).length > path.length) res.set(pos, path.slice());
       if (pos === OFF) break;
     }

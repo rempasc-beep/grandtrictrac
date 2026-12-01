@@ -56,7 +56,8 @@ const TUTO_TXT = {
       "c'est la <b>prise par puissance</b>." },
     'jans-adverses': { t: "Les jans de l'adversaire", a: 'marche', x:
       "Tant que l'adversaire peut encore remplir son grand jan (en haut à droite) ou son petit jan (en haut à gauche), " +
-      "c'est-à-dire mettre deux dames sur chacune de leurs flèches, vous ne pouvez pas y poser de dame. Ces flèches " +
+      "c'est-à-dire mettre deux dames sur chacune de leurs flèches, vous ne pouvez pas y poser de dame. Une dame qui " +
+      "joue les deux dés tout d'une peut cependant passer par une de leurs flèches vides, sans s'y arrêter. Ces flèches " +
       "s'ouvrent dès qu'il ne lui reste plus assez de dames en arrière pour les remplir." },
     'coup-oblige': { t: 'Coup obligé', a: 'marche', x: () =>
       "Cette flèche est libre, mais ce coup n'est pas permis ici. Il faut jouer les deux dés quand c'est possible, " +
@@ -235,7 +236,8 @@ const TUTO_TXT = {
       'cannot take your own coin normally, you may put those two dames on yours instead: this is the <b>prise par puissance</b>.' },
     'jans-adverses': { t: 'The opponent\'s jans', a: 'marche', x:
       'As long as the opponent can still fill their grand jan (top right) or their petit jan (top left), that is, put two ' +
-      'dames on each of their flèches, you cannot put a dame there. These flèches open up as soon as they no longer have ' +
+      'dames on each of their flèches, you cannot put a dame there. A dame playing both dice tout d\'une may still pass ' +
+      'through one of their empty flèches, without stopping there. These flèches open up as soon as they no longer have ' +
       'enough dames behind to fill them.' },
     'coup-oblige': { t: 'Forced move', a: 'marche', x: () =>
       'This flèche is free, but this move is not allowed here. You must play both dice when you can, fill a jan when ' +
