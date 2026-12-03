@@ -75,7 +75,7 @@ const TUTO_TXT = {
     'battre': { t: 'Battre une dame', a: 'jans',
       c: o => (o.vous ? "Vous battez une dame de l'ordinateur." : "L'ordinateur bat une de vos dames."), x:
       "Une dame seule que l'un des dés pourrait atteindre est <b>battue</b> : 2 points (4 par doublet), ou 4 (6) si elle est " +
-      "dans le petit jan de l'adversaire. Contrairement au backgammon, la dame battue ne bouge pas : il suffit que le dé " +
+      "dans la table du petit jan (votre petit jan ou celui de l'adversaire). Contrairement au backgammon, la dame battue ne bouge pas : il suffit que le dé " +
       "le permette. Chaque manière de battre compte. Évitez de laisser des dames seules à portée de l'adversaire." },
     'battre-tout': { t: "Battre tout d'une", a: 'jans',
       c: o => (o.vous ? "Vous battez une dame tout d'une." : "L'ordinateur bat une de vos dames tout d'une."), x:
@@ -255,7 +255,7 @@ const TUTO_TXT = {
     'battre': { t: 'Hitting a dame', a: 'jans',
       c: o => (o.vous ? 'You hit one of the computer\'s dames.' : 'The computer hits one of your dames.'), x:
       'A single dame that one of the dice could reach is <b>hit</b> (battue): 2 points (4 for a doublet), or 4 (6) if it is ' +
-      'in the opponent\'s petit jan. Unlike in backgammon, the hit dame does not move: it is enough that the die ' +
+      'in the petit jan table (your own petit jan or the opponent\'s). Unlike in backgammon, the hit dame does not move: it is enough that the die ' +
       'allows it. Each way of hitting counts. Avoid leaving single dames within the opponent\'s reach.' },
     'battre-tout': { t: 'Hitting tout d\'une', a: 'jans',
       c: o => (o.vous ? 'You hit a dame tout d\'une.' : 'The computer hits one of your dames tout d\'une.'), x:

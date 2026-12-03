@@ -18,6 +18,7 @@ const SCENES = {
   'tout-d-une-vide': { t: "Battue tout d'une, case de repos vide (Blanc, 5-3)", me: 0, d: [5, 3], w: { 4: 1 }, k: { 12: 1 } },
   'tout-d-une-propre': { t: "Tout d'une, repos sur ses dames + par un dé (Blanc, 3-4)", me: 0, d: [3, 4], w: { 3: 1, 6: 2 }, k: { 10: 1 } },
   'petit-jan': { t: "Tout d'une dans le petit jan adverse (Blanc, 4-2)", me: 0, d: [4, 2], w: { 15: 1 }, k: { 21: 1 } },
+  'son-petit-jan': { t: 'Battue dans son propre petit jan : 4 points (Blanc, 2-3)', me: 0, d: [2, 3], w: { 1: 14, 2: 1 }, k: { 4: 1 } },
   'a-faux': { t: 'Battue à faux : deux repos tenus par Vert (Blanc, 3-4)', me: 0, d: [3, 4], w: { 14: 1 }, k: { 21: 1, 17: 2, 18: 2 } },
   'a-faux-doublet': { t: 'À faux par doublet (Blanc, 3-3)', me: 0, d: [3, 3], w: { 10: 1 }, k: { 16: 1, 13: 2 } },
   'vert-tout-d-une': { t: "Vert bat tout d'une (Vert, 5-3)", me: 1, d: [5, 3], w: { 13: 1 }, k: { 21: 1 } },

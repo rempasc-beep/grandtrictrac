@@ -350,10 +350,12 @@ function rollEvents(st, me, d1, d2, moves) {
      compte s'il est libre. */
   const passable = i => thAt(i) <= 1;
 
-  /* Battre une dame découverte */
+  /* Battre une dame découverte : 4 points (6 par doublet) dans la table du petit jan
+     (son petit jan 1..6 ou le jan de retour 19..24), 2 (4) dans celle du grand jan.
+     À faux, l'adversaire marque autant. */
   for (let t = 1; t <= 24; t++) {
     if (t === ADV_COIN || thAt(t) !== 1) continue;
-    const pts = t >= 19 ? (dbl ? 6 : 4) : (dbl ? 4 : 2);
+    const pts = t <= 6 || t >= 19 ? (dbl ? 6 : 4) : (dbl ? 4 : 2);
     const dies = dbl ? [d1] : [d1, d2];
     for (const d of dies) {
       const p = t - d;
