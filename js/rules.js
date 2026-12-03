@@ -334,6 +334,10 @@ function canPlayDie(st, me, d) {
   return false;
 }
 
+/* Table des petits jans (les deux petits jans, flèches 1..6 et 19..24) ou table des
+   grands jans (les deux grands jans, flèches 7..18). */
+function tablePetitsJans(t) { return t <= 6 || t >= 19; }
+
 /* Événements marqués au moment du jet de dés (avant de jouer).
    moves : coups légaux (pour le jan qui ne peut) ; si null, approximation rapide.
    Chaque événement : { kind, who (bénéficiaire), by (joueur qui a jeté), pts, ... } */
@@ -350,12 +354,15 @@ function rollEvents(st, me, d1, d2, moves) {
      compte s'il est libre. */
   const passable = i => thAt(i) <= 1;
 
-  /* Battre une dame découverte : 4 points (6 par doublet) dans la table du petit jan
-     (son petit jan 1..6 ou le jan de retour 19..24), 2 (4) dans celle du grand jan.
-     À faux, l'adversaire marque autant. */
+  /* Battre une dame découverte. Seule compte la table où est la dame battue :
+       - table des petits jans (flèches 1..6 et 19..24) : 4 points, 6 par doublet ;
+       - table des grands jans (flèches 7..18)          : 2 points, 4 par doublet.
+     Que ce soit chez soi ou chez l'adversaire, à vrai ou à faux, par un dé ou tout d'une,
+     c'est la même valeur. À faux, c'est l'adversaire qui la marque.
+     Chaque manière de battre compte séparément. */
   for (let t = 1; t <= 24; t++) {
     if (t === ADV_COIN || thAt(t) !== 1) continue;
-    const pts = t <= 6 || t >= 19 ? (dbl ? 6 : 4) : (dbl ? 4 : 2);
+    const pts = tablePetitsJans(t) ? (dbl ? 6 : 4) : (dbl ? 4 : 2);
     const dies = dbl ? [d1] : [d1, d2];
     for (const d of dies) {
       const p = t - d;
@@ -616,7 +623,7 @@ function describeEvent(e) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { WHITE, BLACK, TALON, COIN, ADV_COIN, OFF, PLAYER_NAMES, JANS, JAN_LABEL, TROUS_PARTIE, DEFAULT_OPTS, pileFaite,
+  module.exports = { WHITE, BLACK, TALON, COIN, ADV_COIN, OFF, PLAYER_NAMES, JANS, JAN_LABEL, TROUS_PARTIE, DEFAULT_OPTS, pileFaite, tablePetitsJans,
     newState, resetRelevee, cloneState, allInLast, isPlein, pleinsFaits, pleinsConserves, canStillFill, blockedFn, genMoves,
     dedupeMoves, canPlayDie, canPlayDieKeeping, pleinWays, canSortir, rollEvents, noteLance, applyMoveSim, netEvents, addPoints, noteTrou, pavillon, applyEvents, gameOver, describeEvent };
 }

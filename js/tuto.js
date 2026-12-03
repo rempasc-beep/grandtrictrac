@@ -74,8 +74,9 @@ const TUTO_TXT = {
       'toutes ses dames marque 4 points (6 par doublet), puis une nouvelle relevée commence.' },
     'battre': { t: 'Battre une dame', a: 'jans',
       c: o => (o.vous ? "Vous battez une dame de l'ordinateur." : "L'ordinateur bat une de vos dames."), x:
-      "Une dame seule que l'un des dés pourrait atteindre est <b>battue</b> : 2 points (4 par doublet), ou 4 (6) si elle est " +
-      "dans la table du petit jan (votre petit jan ou celui de l'adversaire). Contrairement au backgammon, la dame battue ne bouge pas : il suffit que le dé " +
+      "Une dame seule que l'un des dés pourrait atteindre est <b>battue</b>. Dans la table des grands jans (moitié droite), " +
+      "c'est 2 points (4 par doublet) ; dans la table des petits jans (moitié gauche), 4 points (6 par doublet). " +
+      "Chez vous ou chez l'adversaire, c'est pareil. Contrairement au backgammon, la dame battue ne bouge pas : il suffit que le dé " +
       "le permette. Chaque manière de battre compte. Évitez de laisser des dames seules à portée de l'adversaire." },
     'battre-tout': { t: "Battre tout d'une", a: 'jans',
       c: o => (o.vous ? "Vous battez une dame tout d'une." : "L'ordinateur bat une de vos dames tout d'une."), x:
@@ -254,8 +255,9 @@ const TUTO_TXT = {
       'all their dames scores 4 points (6 for a doublet), then a new relevée begins.' },
     'battre': { t: 'Hitting a dame', a: 'jans',
       c: o => (o.vous ? 'You hit one of the computer\'s dames.' : 'The computer hits one of your dames.'), x:
-      'A single dame that one of the dice could reach is <b>hit</b> (battue): 2 points (4 for a doublet), or 4 (6) if it is ' +
-      'in the petit jan table (your own petit jan or the opponent\'s). Unlike in backgammon, the hit dame does not move: it is enough that the die ' +
+      'A single dame that one of the dice could reach is <b>hit</b> (battue). In the grands jans table (right half), ' +
+      'it is worth 2 points (4 for a doublet); in the petits jans table (left half), 4 points (6 for a doublet). ' +
+      'On your side or the opponent\'s, it is the same. Unlike in backgammon, the hit dame does not move: it is enough that the die ' +
       'allows it. Each way of hitting counts. Avoid leaving single dames within the opponent\'s reach.' },
     'battre-tout': { t: 'Hitting tout d\'une', a: 'jans',
       c: o => (o.vous ? 'You hit a dame tout d\'une.' : 'The computer hits one of your dames tout d\'une.'), x:
