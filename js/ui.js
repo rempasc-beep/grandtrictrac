@@ -606,8 +606,9 @@ function hintGhost(g, p, pal) {
    Dame, jeton ou fichet déplacé, par l'ordinateur comme par le joueur : fantôme en pointillé à
    l'ancienne place, fine flèche vers la nouvelle, dans la couleur du propriétaire. Ils restent
    jusqu'au jet suivant : on retrouve ainsi la position du jet et la marque de chacun (pratique pour
-   relever une école). Les dames ont leurs flèches dans tous les modes ; les jetons et fichets,
-   seulement quand on joue avec les écoles. */
+   relever une école). Les dames de l'ordinateur ont leurs flèches dans tous les modes ; celles du
+   joueur, seulement avec les écoles de l'ordinateur (pour voir ce qu'il pouvait relever après son
+   coup) ; les jetons et fichets, seulement quand on joue avec les écoles. */
 function trailGhost(g, p, r, pal) {
   el('circle', { cx: p.x, cy: p.y, r, fill: pal.line, 'fill-opacity': 0.15, stroke: pal.line, 'stroke-width': 2.5, 'stroke-dasharray': '5 4' }, g);
 }
@@ -694,11 +695,11 @@ function addMarkTrails(before, by, colors = [WHITE, BLACK]) {
     }
   }
 }
-/* Fantôme d'un pas de dame (numérotation du joueur c), du joueur comme de l'ordinateur, avec ou
-   sans écoles, appelé
-   après l'ajout du pas à G.prefix ; un pas qui prolonge le
-   précédent (même dame, tout d'une) allonge sa flèche. */
+/* Fantôme d'un pas de dame (numérotation du joueur c), appelé après l'ajout du pas à G.prefix ;
+   un pas qui prolonge le précédent (même dame, tout d'une) allonge sa flèche. Toujours pour
+   l'ordinateur ; pour le joueur, seulement avec les écoles de l'ordinateur. */
 function addDameTrail(c, s) {
+  if (c === G.human && G.ecole !== 'tous') return;
   const from = toWhite(c, s.from), to = toWhite(c, s.to);
   const prev = G.trails.find(tr => tr.kind === 'dame' && tr.c === c && tr.to === from && tr.step === G.prefix.length - 1);
   if (prev) { prev.to = to; prev.step = G.prefix.length; }
