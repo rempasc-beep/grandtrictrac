@@ -36,6 +36,7 @@ const G = {
   swap: false,            // le joueur a choisi les dames vertes (couleurs des camps échangées)
   colorPref: 'blanc',
   pendingDice: null,      // dés du jet en cours d'une partie reprise : rejoués à l'identique
+  aiDice: null,           // dés du dernier jet de l'ordinateur : restent au tablier, pâlis, jusqu'au jet du joueur
   /* Type de partie (écran d'accueil) : en douze trous, ou à écrire en n marqués (js/ecrire.js).
      modePref / marquesPref : choix de l'écran d'accueil, appliqués à la nouvelle partie ;
      partie : la partie en cours. fiche : marqués gagnés ({ gagnant, points, trous, cons, bred, refaits, aller }),
@@ -288,15 +289,17 @@ function renderBoard(svg = $('board')) {
   const tray = el('rect', { x: TRAY_X, y: trayY(WHITE), width: TRAY_W, height: TRAY_H, fill: 'transparent', style: 'cursor:pointer' }, svg);
   tray.addEventListener('click', () => onPointClick(OFF));
 
-  /* dés au centre */
-  if (G.dice) {
+  /* dés au centre (avant le jet du joueur : ceux de l'ordinateur, pâlis, le bouton « Lancer les dés » à leur droite) */
+  const dice = shownDice();
+  if (dice) {
     const used = usedDice(), dy = diceLift();
-    drawDie(svg, MID_X - 60, BH / 2 - 24 - dy, G.dice[0], used[0]);
-    drawDie(svg, MID_X + 12, BH / 2 - 24 - dy, G.dice[1], used[1]);
+    drawDie(svg, MID_X - 60, BH / 2 - 24 - dy, dice[0], used[0]);
+    drawDie(svg, MID_X + 12, BH / 2 - 24 - dy, dice[1], used[1]);
     /* doublet : son nom sous les dés (Bezas, Double deux, Ternes, Carmes, Quines, Sonnez) */
-    if (G.dice[0] === G.dice[1]) {
-      centeredText(MID_X, doubletY(), t('doublet', G.dice[0]),
-        { 'font-size': DOUBLET_FS(), 'font-weight': 'bold', 'font-style': 'italic', fill: IVORY, 'pointer-events': 'none' }, svg);
+    if (dice[0] === dice[1]) {
+      centeredText(MID_X, doubletY(), t('doublet', dice[0]),
+        { 'font-size': DOUBLET_FS(), 'font-weight': 'bold', 'font-style': 'italic', fill: IVORY, 'pointer-events': 'none',
+          opacity: G.dice ? 1 : USED_DIE }, svg);
     }
   }
 
@@ -501,15 +504,19 @@ function drawJeton(svg, x, y, fill, stroke, ink, label, title) {
 
 const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
   5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+const USED_DIE = 0.35;   // opacité d'un dé déjà joué
 function drawDie(parent, x, y, n, used) {
-  const g = el('g', { opacity: used ? 0.35 : 1 }, parent);
+  const g = el('g', { opacity: used ? USED_DIE : 1 }, parent);
   el('rect', { x, y, width: 48, height: 48, rx: 8, fill: '#fffaf0', stroke: '#333', 'stroke-width': 1.5 }, g);
   for (const [dx, dy] of PIPS[n]) el('circle', { cx: x + 24 + dx * 13, cy: y + 24 + dy * 13, r: 4.5, fill: '#222' }, g);
 }
 
-/* dés déjà joués dans le coup en cours (pour l'affichage) */
+/* Dés affichés : ceux du jet en cours ; avant le jet du joueur, ceux du dernier jet de l'ordinateur,
+   pour qu'on voie encore ce qu'il a joué (ils partent quand le joueur lance). */
+const shownDice = () => G.dice || (G.phase === 'roll' && G.turn === G.human ? G.aiDice : null);
+/* dés déjà joués dans le coup en cours (pour l'affichage) ; ceux de l'ordinateur l'ont été tous les deux */
 function usedDice() {
-  if (!G.dice) return [false, false];
+  if (!G.dice) return shownDice() ? [true, true] : [false, false];
   const used = [false, false];
   for (const s of G.prefix) {
     if (!used[0] && G.dice[0] === s.die) used[0] = true;
@@ -729,7 +736,8 @@ function hintBadges(g, list) {
   /* emplacements déjà pris (centre, taille) : les dés et le bouton OK, puis les étiquettes posées */
   const placed = [Object.assign({}, DICE_BOX),
     ...[B.ok, B.undo].map(b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w + 8, h: b.h + 8 }))];
-  if (G.dice && G.dice[0] === G.dice[1]) placed.push({ x: MID_X, y: doubletY(), w: m ? 170 : 130, h: m ? 26 : 20 });   // nom du doublet
+  const dice = shownDice();
+  if (dice && dice[0] === dice[1]) placed.push({ x: MID_X, y: doubletY(), w: m ? 170 : 130, h: m ? 26 : 20 });   // nom du doublet
   for (const b of list) {
     const t = el('text', { x: 0, y: 0, 'font-size': m ? 22 : 13, 'font-weight': 'bold', 'font-style': 'italic', 'text-anchor': 'middle' }, g);
     t.textContent = b.label;
@@ -853,7 +861,7 @@ const DICE_BOX = { x: MID_X, y: BH / 2, w: 120, h: 48 };          // emprise des
    s'écrit dessous, à DOUBLET_GAP du bas des dés ; il reste juste au-dessus des jetons de Blanc. */
 const DOUBLET_LIFT = 10, DOUBLET_GAP = 8;
 const DOUBLET_FS = () => TXT(17, 20);
-const diceLift = () => G.dice && G.dice[0] === G.dice[1] ? DOUBLET_LIFT : 0;
+const diceLift = () => { const d = shownDice(); return d && d[0] === d[1] ? DOUBLET_LIFT : 0; };
 /* milieu du nom du doublet (hauteur de l'encre : environ les deux tiers de la taille du texte) */
 const doubletY = () => BH / 2 + DICE_BOX.h / 2 - DOUBLET_LIFT + DOUBLET_GAP + DOUBLET_FS() * 0.34;
 /* Écran tactile (même requête que la feuille de style) : boutons et textes plus grands,
@@ -935,7 +943,10 @@ function buttonRow(svg, items, x0, x1, align) {
 const ROW_LEFT = [colX(0) + 6, colX(5) + PW - 6], ROW_RIGHT = [MID_X + 74, colX(11) + PW - 4];
 function drawButtons(svg) {
   const human = G.turn === G.human, m = MOBILE.matches, B = btnBoxes();
-  if (G.phase === 'roll' && human) {
+  if (G.phase === 'roll' && human && shownDice()) {
+    /* les dés de l'ordinateur restent au centre : le bouton se range à leur droite, comme avec les écoles */
+    buttonRow(svg, [{ label: t('roll'), primary: true, title: t('rollTitle'), onClick: rollDice }], ROW_RIGHT[0], ROW_RIGHT[1], 'start');
+  } else if (G.phase === 'roll' && human) {
     svgButton(svg, B.roll, m ? { label: t('roll'), size: BTN_SIZE(), onClick: rollDice }
       : { label: t('roll'), sub: t('space'), size: BTN_SIZE(), title: t('rollTitle'), onClick: rollDice });
   }
@@ -1151,7 +1162,7 @@ function newGame() {
   hideMarque(); $('fiche').classList.add('hidden');
   let a, b;
   do { a = rnd(); b = rnd(); } while (a === b);
-  G.dice = null;
+  G.dice = null; G.aiDice = null;
   G.turn = a > b ? WHITE : BLACK;   // primauté du premier marqué : au plus fort dé
   G.partie.primaute = G.turn;
   tutoDebut(() => {
@@ -1181,7 +1192,7 @@ function startTurn() {
   const me = G.turn, st = G.st, opp = 1 - me;
   const [d1, d2] = G.pendingDice || [rnd(), rnd()];
   G.pendingDice = null;
-  G.dice = [d1, d2];
+  G.dice = [d1, d2]; G.aiDice = null;
   saveGame(G.dice);   // position d'avant le jet, et ses dés : recharger la page ne relance pas
   G.turnStart = cloneState(st);
   G.moves = genMoves(st, me, d1, d2);
@@ -1285,6 +1296,7 @@ function endTurn(rollNow) {
   G.hintsOn = false;
   G.mark = null; G.decl = null; G.pick = null;
   const me = G.turn, st = G.st;
+  G.aiDice = me === G.ai ? G.dice : null;   // laissés au tablier jusqu'au jet du joueur
   renderAll();
   if (st.off[me] === 15) {
     st.releve++;
@@ -2324,7 +2336,7 @@ function resumeGame() {
   const R = S.reglages;
   G.undoMode = R.undo; G.ecole = R.ecole; G.swap = R.swap; G.opts = R.opts; G.tuto = R.tuto;
   G.level = S.level; G.st = S.st; G.turn = S.turn; G.partie = S.partie;
-  G.prefix = []; G.trails = []; G.log = [];
+  G.prefix = []; G.trails = []; G.log = []; G.aiDice = null;
   if (S.etape) reprendreEtape(S);
   else {
     G.pendingDice = S.dice;
