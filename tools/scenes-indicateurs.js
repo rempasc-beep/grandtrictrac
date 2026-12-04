@@ -53,9 +53,12 @@ const SCENES = {
     ecole: { mode: 'tous', phase: 'aimark', points: [2, 8], trous: [1, 3],
       trails: [{ kind: 'dame', c: 1, from: 14, to: 9 }, { kind: 'dame', c: 1, from: 14, to: 11 }, { kind: 'dame', c: 1, from: 8, to: 5 },
         { kind: 'jeton', c: 1, from: 4, to: 8 }, { kind: 'fichet', c: 1, from: 2, to: 3 }, { kind: 'jeton', c: 0, from: 6, to: 2 }] } },
-  'fantomes-sans-ecole': { t: "Sans écoles : flèches du coup de Vert (5-3) jusqu'au jet de Blanc", me: 1, d: [5, 3], w: { 1: 12, 4: 1, 7: 2 }, k: { 9: 1, 11: 2, 5: 1 },
+  'fantomes-sans-ecole': { t: "Sans écoles : flèches et dés pâlis du coup de Vert (5-3) jusqu'au jet de Blanc", me: 1, d: [5, 3], w: { 1: 12, 4: 1, 7: 2 }, k: { 9: 1, 11: 2, 5: 1 },
     ecole: { mode: 'off', phase: 'roll', points: [2, 8], trous: [1, 3],
       trails: [{ kind: 'dame', c: 1, from: 14, to: 9 }, { kind: 'dame', c: 1, from: 14, to: 11 }, { kind: 'dame', c: 1, from: 8, to: 5 }] } },
+  'des-ordinateur-doublet': { t: "Dés pâlis du doublet de Vert (4-4) jusqu'au jet de Blanc", me: 1, d: [4, 4], w: { 1: 12, 4: 1, 7: 2 }, k: { 9: 2, 5: 2 },
+    ecole: { mode: 'off', phase: 'roll', points: [4, 2], trous: [1, 3],
+      trails: [{ kind: 'dame', c: 1, from: 13, to: 9 }, { kind: 'dame', c: 1, from: 13, to: 9 }, { kind: 'dame', c: 1, from: 9, to: 5 }, { kind: 'dame', c: 1, from: 9, to: 5 }] } },
   'fantomes-joueur': { t: "Fantômes du coup de Blanc (6-3) : trou, tenir, puis marque de Vert", me: 0, d: [6, 3], w: { 1: 12, 4: 1, 7: 1, 9: 1 }, k: { 10: 1, 12: 1 },
     ecole: { mode: 'tous', phase: 'after', points: [4, 2], trous: [2, 1],
       trails: [{ kind: 'dame', c: 0, from: 1, to: 4 }, { kind: 'dame', c: 0, from: 1, to: 7 },
@@ -135,7 +138,8 @@ function showEcoleScene(S, s) {
   G.pick = E.pick || null;
   G.selected = E.sel !== undefined ? E.sel : null; G.touched = false;
   G.phase = E.phase;
-  if (E.phase === 'roll') G.dice = null;   // avant le jet, le bouton remplace les dés
+  /* avant le jet du joueur : le bouton remplace les dés ; après un coup de Vert (l'ordinateur), ses dés restent, pâlis */
+  if (E.phase === 'roll') { G.aiDice = S.me === 1 ? G.dice : null; G.dice = null; G.turn = 0; }
   if (E.bulle) {   // dames jouées, puis la bulle d'école sur la position du jet
     for (const st of G.prefix) applyStep(S.me, st);
     G.hints = buildHints(S.me, rollEvents(G.turnStart, S.me, S.d[0], S.d[1], G.moves));
