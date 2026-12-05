@@ -1044,7 +1044,9 @@ function selectionInfo() {
   }
   return info;
 }
-function onPointClick(wp) {
+/* depuisMarque : clic qui a clos la marque, où toutes les dames étaient sélectionnables (rien ne
+   trahit les points) ; seule une telle dame peut se révéler non jouable et le dire. */
+function onPointClick(wp, depuisMarque = false) {
   const p = fromWhite(G.human, wp);
   /* toucher une dame clôt la marque ; le clic compte ensuite comme d'habitude */
   if (G.phase === 'mark' && G.turn === G.human) {
@@ -1054,7 +1056,7 @@ function onPointClick(wp) {
     closeHumanMark(() => {
       if (!G.moves.length) { showToast(t('dameNonJouable')); enterAfter(); return; }
       G.phase = 'move'; G.touched = false; G.selected = null;
-      onPointClick(wp);
+      onPointClick(wp, true);
       renderAll();
     });
     return;
@@ -1093,7 +1095,8 @@ function onPointClick(wp) {
     renderAll();
     tutoSelection(p);
   } else if (p !== OFF && G.st.b[G.human][p] > 0) {
-    showToast(t('dameNonJouable'));
+    /* hors de la marque, une dame non jouable n'est pas sélectionnable : pas de message */
+    if (depuisMarque) showToast(t('dameNonJouable'));
     tutoSelection(p);
   }
 }
