@@ -40,7 +40,7 @@ const TUTO_TXT = {
       "peut jouer les deux dés à la suite (<b>tout d'une</b>). Cliquez sur une dame, puis sur sa flèche d'arrivée ; " +
       "il faut jouer les deux dés quand c'est possible.<br>Toutes les flèches ne sont pas accessibles : on vous expliquera " +
       "pourquoi au fil de la partie. Une seule vous est fermée pour toujours : le <b>coin de l'adversaire</b>, en haut à droite, " +
-      "juste en face de votre coin. On ne peut ni s'y arrêter ni y passer." },
+      "juste en face de votre coin. On ne peut jamais s'y arrêter ; s'il est vide, une dame qui joue tout d'une peut seulement y passer." },
     'fleche-tenue': { t: 'Flèche tenue', a: 'marche', x:
       "Contrairement au backgammon, une flèche où se trouve une dame de l'adversaire, même seule, vous est fermée : " +
       "on ne s'y arrête pas, et on ne prend jamais de dame. Une dame seule peut être <b>battue</b>, mais seulement " +
@@ -222,7 +222,7 @@ const TUTO_TXT = {
       'can play both dice one after the other (<b>tout d\'une</b>). Click a dame, then the flèche it goes to; ' +
       'you must play both dice when you can.<br>Not every flèche is open to you: why will be explained as the game goes on. ' +
       'Only one is closed to you for good: the <b>opponent\'s coin</b>, at the top right, just opposite your own coin. ' +
-      'You can neither stop on it nor pass through it.' },
+      'You can never stop on it; when it is empty, a dame playing tout d\'une may only pass through it.' },
     'fleche-tenue': { t: 'Flèche held', a: 'marche', x:
       'Unlike in backgammon, a flèche with an opponent\'s dame on it, even a single one, is closed to you: you cannot ' +
       'stop there, and dames are never captured. A single dame can be <b>hit</b> (battue), but only for points: it does not move.' },

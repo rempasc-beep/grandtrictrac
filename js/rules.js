@@ -123,7 +123,7 @@ function blockedFn(st, me) {
    flags : état transitoire dans le coup (prise / abandon du coin en cours) ; une dame seule
    arrivée sur son coin vide (pendingTake) peut en repartir : elle n'y fait que passer, tout d'une.
    flags.transit : le pas peut s'arrêter sur une flèche vide d'un jan adverse encore remplissable,
-   à condition que la même dame en reparte aussitôt (tout d'une). */
+   ou sur le coin adverse vide, à condition que la même dame en reparte aussitôt (tout d'une). */
 function stepDest(m, off, blocked, from, die, flags) {
   if (m[from] === 0) return 0;
   if (from === COIN && m[COIN] === 1 && !flags.pendingLeave && !flags.pendingTake) return 0;
@@ -133,8 +133,8 @@ function stepDest(m, off, blocked, from, die, flags) {
     if (to > OFF) { for (let q = 19; q < from; q++) if (m[q] > 0) return 0; }
     return OFF;
   }
-  if (to === ADV_COIN) return 0;
-  if (blocked(to) && !(flags.transit && !blocked.held(to))) return 0;
+  /* le coin adverse, vide, n'est qu'une case de passage tout d'une, comme un jan adverse fermé */
+  if ((to === ADV_COIN || blocked(to)) && !(flags.transit && !blocked.held(to))) return 0;
   if (to === COIN && m[COIN] === 1 && !flags.pendingTake) return 0;
   return to;
 }
@@ -143,7 +143,7 @@ function stepDest(m, off, blocked, from, die, flags) {
    Les doublets ne se jouent que deux fois. On doit jouer le plus de dés possible.
    Une dame seule peut passer par son coin vide en jouant tout d'une, sans s'y arrêter.
    Une dame peut aussi passer, tout d'une, par une flèche vide d'un jan que l'adversaire peut
-   encore remplir, sans s'y arrêter : ce pas de passage est marqué transit.
+   encore remplir, ou par le coin adverse vide, sans s'y arrêter : ce pas de passage est marqué transit.
    Chaque coup : { steps:[{from,to,die,transit?}], final:Int8Array, off, puissance } */
 function genMoves(st, me, d1, d2) {
   const m0 = st.b[me], th = st.b[1 - me];
@@ -174,7 +174,7 @@ function genMoves(st, me, d1, d2) {
       if (!to) continue;
       /* dame seule sur le coin vide : une seconde l'y rejoint (prise du coin), ou elle repart (passage) */
       if (flags.pendingTake && to !== COIN && from !== COIN) continue;
-      const pass = to !== OFF && blocked(to);
+      const pass = to !== OFF && (to === ADV_COIN || blocked(to));
       const nf = { pendingTake: to === COIN && m[COIN] === 0, pendingLeave: from === COIN && m[COIN] === 2, pendingPass: pass ? to : 0 };
       m[from]--; if (to === OFF) off++; else m[to]++;
       any = true;
@@ -304,7 +304,7 @@ function pathsOk(blocked, T) {
   for (const t of T) {
     if (blocked(t.to)) return false;
     if (t.dice.length === 2) {
-      const ok = v => v !== ADV_COIN && !blocked.held(v);   // repos : on peut passer par un jan adverse fermé
+      const ok = v => !blocked.held(v);   // repos : on peut passer par un jan adverse fermé ou le coin adverse vide
       if (!ok(t.from + t.dice[0]) && !ok(t.from + t.dice[1])) return false;
     }
   }
