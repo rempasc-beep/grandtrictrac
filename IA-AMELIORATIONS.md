@@ -82,3 +82,9 @@ Aujourd'hui, le joueur qui fait un trou au jet de l'adversaire est supposé teni
 - **Fin de partie :** à 11 trous, un trou de plus vaut la partie, et la valeur d'un trou devrait en tenir compte.
 - **Partie à écrire :** les trous ne s'y paient pas de la même façon (marqués, consolation, petite et grande bredouille, refaits).
 - **Garde-fou `PRIME_TROU` :** si les matchs montrent que l'IA sacrifie des trous immédiats pour de la position, on ajoutera une prime au trou acquis. Elle traduirait ce que la marque ne voit pas : un trou ne se perd plus, et sur son propre jet il donne le droit de s'en aller.
+
+## 8. Pleins (partie 2)
+
+- **L'acquis :** v2 ne compte que les cases qu'on pourra faire au jet suivant, pas celles déjà faites. Une case faite maintenant ôte une occasion au jet suivant : l'IA pourrait préférer garder une demi-case plutôt que caser. Il faudra sans doute un terme pour les cases et demi-cases déjà faites.
+- **Marche du rang :** quand le petit jan devient impossible, le grand jan passe de la petite valeur de rang à la grosse. Un coup qui gâche un petit jan peu probable pourrait ainsi faire monter le score. Variante continue : poids(grand) = G × (1 − survie du petit) + g × survie du petit.
+- **Jan de retour :** sa faisabilité dépend de l'adversaire (flèches qu'il tient, et fermées tant qu'il peut remplir son petit jan) ; `canStillFill` ne regarde que nos dames.

@@ -14,6 +14,10 @@
       par un trou de l'autre. Importance pour nous moins importance pour lui, pondérée par la
       probabilité du jet, sommée sur les 21 jets.
 
+   2. Pleins (en construction). Pour l'instant seulement la survie d'un jan (ia2SurvieJan) :
+      probabilité que le jan soit plein ou encore faisable après N_SURVIE de nos jets, ses dés
+      seuls, chaque jet joué par une politique gloutonne qui cherche à le remplir (ia2CoupSurvie).
+
    Toutes les constantes sont dans IA2_K, passé en paramètre partout pour pouvoir les optimiser.
    ============================================================ */
 
@@ -36,6 +40,8 @@ const IA2_K = {
   /* Débredouiller sans prendre la bredouille : on a déjà des points sans bredouille, l'adversaire
      a des points en bredouille ; en marquant, on la lui ôte. */
   BONUS_DEBREDOUILLE: 1.5,
+  /* Nombre de nos jets simulés pour la survie d'un jan (ia2SurvieJan). */
+  N_SURVIE: 3,
 };
 
 /* Les 21 jets, avec leur probabilité. */
@@ -143,6 +149,107 @@ function ia2ChooseMove(st, me, d1, d2, moves, K = IA2_K) {
   return best;
 }
 
+/* ---------- Partie 2 (en construction) : survie d'un jan ----------
+   Un jan (premier point lo : 1 petit jan, 7 grand jan) « survit » s'il est plein, ou encore
+   faisable (canStillFill) après n de nos jets. On ne simule que nos dés : la position de
+   l'adversaire reste figée (elle ne compte que pour les flèches qui nous sont fermées). */
+
+const IA2_NOM_JAN = { 1: 'petit', 7: 'grand' };
+
+/* Code d'une liste d'indices (0..5, plus proches du talon d'abord) : leur nombre d'abord,
+   puis les plus proches du talon. */
+function ia2CodeIndices(idx) {
+  let s = 1000 * idx.length;
+  for (const i of idx) s += 1 << (5 - i);
+  return s;
+}
+
+/* Clé de la politique gloutonne pour le coup qui mène de m0 à m1 ; on garde la plus grande,
+   comparée critère par critère :
+   1. le plein est fait ;
+   2. le jan reste faisable ;
+   3. places manquantes comblées (une flèche du jan en demande deux dames), en net : prendre
+      une dame d'une case du jan pour garnir une autre flèche ne compte pas ; puis les plus
+      proches du talon ;
+   4. flèches vides du jan d'avant garnies, à six au plus d'une flèche du jan à garnir ;
+   5. surcases faites sur des flèches du jan qui n'en ont pas ;
+   6. marge de canStillFill : les dames sources gardées le plus en arrière. */
+function ia2CleSurvie(m0, m1, lo) {
+  const key = IA2_NOM_JAN[lo];
+  if (isPlein(m1, key)) return [1];
+  if (!canStillFill(m1, lo)) return [0, 0];
+  let comblees = 0, poids = 0;
+  const prev = [], sur = [];
+  for (let i = 0; i < 6; i++) {
+    const p = lo + i;
+    const g = Math.max(0, 2 - m0[p]) - Math.max(0, 2 - m1[p]);
+    comblees += g; poids += g * (1 << (5 - i));
+    if (m0[p] === 2 && m1[p] >= 3) sur.push(i);
+  }
+  for (let i = 0; i < 6 && lo > 1; i++) {
+    const p = lo - 6 + i;
+    if (m0[p] !== 0 || m1[p] < 1) continue;
+    for (let q = lo; q < lo + 6; q++) if (q - p <= 6 && m1[q] < 2) { prev.push(i); break; }
+  }
+  let n = 0, marge = 0;
+  for (let p = 1; p < lo; p++) n += m1[p];
+  for (let k = 1; k <= 6; k++) { n += m1[lo + k - 1]; marge += n - 2 * k; }
+  return [0, 1, comblees, poids, ia2CodeIndices(prev), ia2CodeIndices(sur), marge];
+}
+
+function ia2CleSup(a, b) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i];
+  return false;
+}
+
+/* Coup choisi par la politique gloutonne pour remplir le jan lo (null s'il n'y en a pas). */
+function ia2CoupSurvie(st, me, lo, moves) {
+  let best = null, bk = null;
+  for (const mv of moves) {
+    const k = ia2CleSurvie(st.b[me], mv.final, lo);
+    if (!bk || ia2CleSup(k, bk)) { best = mv; bk = k; }
+  }
+  return best;
+}
+
+/* Probabilité que le jan lo soit plein ou encore faisable après n de nos jets.
+   memo : Map partagée entre les coups candidats d'une même décision (la position de
+   l'adversaire doit y être la même). */
+function ia2SurvieJan(st, me, lo, n = IA2_K.N_SURVIE, memo = new Map()) {
+  const m = st.b[me], key = IA2_NOM_JAN[lo];
+  if (isPlein(m, key)) return 1;
+  if (!canStillFill(m, lo)) return 0;
+  if (n === 0) return 1;
+  const h = lo + ':' + n + ':' + m.join(',');
+  const vu = memo.get(h);
+  if (vu !== undefined) return vu;
+  /* Marge la plus faible de canStillFill. Chaque dé fait passer au plus une dame au-delà
+     d'une flèche : si la marge vaut au moins le nombre de dés, tout coup garde le jan faisable. */
+  let marge = Infinity;
+  if (n === 1) {
+    let c = 0;
+    for (let p = 1; p < lo; p++) c += m[p];
+    for (let k = 1; k <= 6; k++) { c += m[lo + k - 1]; marge = Math.min(marge, c - 2 * k); }
+  }
+  let s = 0;
+  for (const [d1, d2, p] of IA2_JETS) {
+    if (n === 1 && marge >= (d1 === d2 ? 4 : 2)) { s += p; continue; }
+    const moves = genMoves(st, me, d1, d2);
+    /* dernier jet : la politique fait le plein, sinon garde le jan faisable si un coup le permet */
+    if (n === 1) {
+      if (!moves.length || moves.some(x => isPlein(x.final, key) || canStillFill(x.final, lo))) s += p;
+      continue;
+    }
+    const mv = ia2CoupSurvie(st, me, lo, moves);
+    if (!mv) s += p * ia2SurvieJan(st, me, lo, n - 1, memo);
+    else if (isPlein(mv.final, key)) s += p;
+    else s += p * ia2SurvieJan(applyMoveSim(st, me, mv), me, lo, n - 1, memo);
+  }
+  memo.set(h, s);
+  return s;
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { IA2_K, IA2_JETS, ia2ValeurPoints, pointImportance, ia2BilanJet, ia2ScoreJetsAdverses, ia2ScoreCoup, ia2ChooseMove };
+  module.exports = { IA2_K, IA2_JETS, ia2ValeurPoints, pointImportance, ia2BilanJet, ia2ScoreJetsAdverses, ia2ScoreCoup, ia2ChooseMove,
+    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan };
 }

@@ -43,6 +43,28 @@ Hypothèse provisoire : le joueur qui fait un trou est supposé tenir. Il faudra
 | `BONUS_BREDOUILLE_SECOND` | 2,5 |
 | `BONUS_DEBREDOUILLE` | 1,5 |
 
+## Partie 2 : pleins (en construction)
+
+Le plan : pour chaque jan, une valeur v1 = (valeur de son rang) × (survie du jan). Le jan le plus bas encore faisable (petit, puis grand, puis retour) a une grosse valeur de rang, le suivant une petite, le troisième zéro. Puis, pour chacun de nos 21 jets suivants, v2 = `c1 × v1` si le jet fait une case dans un jan, `c2 × v1` s'il fait une demi-case ; si un jet en permet plusieurs, on ne garde que la plus grande.
+
+Seule la survie est écrite pour l'instant.
+
+### Survie d'un jan (`ia2SurvieJan`)
+
+Probabilité que le jan soit plein, ou encore faisable (`canStillFill`), après `N_SURVIE` = 3 de nos jets. Elle vaut 1 en début de relevée, et baisse quand le jan va devoir être rompu : on doit jouer ses dés, et les dames en trop sont vite bloquées (jan de retour fermé tant que l'adversaire peut remplir ses jans, coin à prendre à deux dames). Elle sert à abandonner à temps un jan qui n'a presque plus de chance au profit du suivant.
+
+- **Nos dés seuls** : la position de l'adversaire reste figée.
+- **Politique gloutonne** (`ia2CoupSurvie`), au lieu d'essayer tous les coups à chaque jet. Le coup gardé est le premier selon, dans l'ordre :
+  1. le plein est fait ;
+  2. le jan reste faisable ;
+  3. places manquantes comblées (deux par flèche), comptées en net, puis les plus proches du talon d'abord ;
+  4. flèches vides du jan d'avant garnies, à six au plus d'une flèche du jan à garnir ;
+  5. surcases sur des flèches du jan qui n'en ont pas ;
+  6. marge de `canStillFill` : les dames sources gardées le plus en arrière.
+- **Précision** : sur 23 positions tirées de parties, l'écart moyen avec la politique optimale (tous les coups essayés) est de 0,02, et le pire de 0,08. Compter les places en net plutôt que « flèches vides, puis demi-cases » réduit l'écart (0,033 et 0,18 sinon). Exemple : 4 dames au talon, flèche 2 vide, flèches 3 à 6 garnies, 3 dames dans le grand jan : survie 0,07 (0,08 avec la politique optimale).
+- **Calcul** : mémoïsation sur la position, à partager entre les coups candidats d'une décision. Au dernier jet, il suffit de savoir si un coup garde le jan faisable ; et si la marge la plus faible de `canStillFill` vaut au moins le nombre de dés, tout coup le garde (chaque dé fait passer au plus une dame au-delà d'une flèche).
+- **Coût** (`node tools/survie-jan.js`, petit et grand jan pour tous les coups candidats d'une décision) : avec n = 3, environ 250 ms en moyenne par décision, 700 ms pour 90 % des décisions, 1,6 s au pire ; avec n = 2, 22 ms en moyenne et 180 ms au pire.
+
 ## Parties à venir
 
 - Notre propre jet suivant.
@@ -54,4 +76,5 @@ Hypothèse provisoire : le joueur qui fait un trou est supposé tenir. Il faudra
 
 - `node tools/ia2-exemples.js` : exemples chiffrés de `pointImportance` et du bilan d'un jet.
 - `node tools/match.js [parties] [joueurA] [joueurB] [graine]` : matchs sans interface, par exemple `node tools/match.js 100 nouvelle ancienne:2`.
+- `node tools/survie-jan.js [décisions] [graine]` : exemple et chronométrage de la survie des jans.
 - `node tools/course-trou.js` : modèle de course au prochain trou (voir `IA-AMELIORATIONS.md`).
