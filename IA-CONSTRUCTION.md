@@ -116,6 +116,20 @@ Probabilité que le jan soit plein, ou encore faisable (`canStillFill`), après 
 
 Le score monte jusqu'à 2, reste sur un plateau de 2 à 4, puis ne baisse que lentement : environ un trou par partie de moins à 32 ou 64, et l'égalité avec l'ancienne IA à 128, où la partie 1 ne sert presque plus qu'à départager les coups. Les écarts voisins sont dans la marge d'erreur. On garde 3, au milieu du plateau. Avec ce réglage, la nouvelle IA bat l'ancienne au niveau 2. Il faut environ 190 ms par coup.
 
+### Forme de la partie 1, avec `POIDS_PLEINS` = 3
+
+Pour savoir si la partie 1 sous-estime les points loin du trou, on a fait varier sa forme (60 parties contre l'ancienne IA au niveau 2) :
+
+| `COURBURE` | `PART_AVANT_TROU` | Parties gagnées | Écart de trous par partie |
+|---|---|---|---|
+| 2 (actuel) | 0,5 | 58 % | +2,0 ± 2,0 |
+| 1 | 0,5 | 58 % | +0,9 ± 1,9 |
+| 1,5 | 0,5 | 57 % | +1,2 ± 1,8 |
+| 1 | 0,75 | 62 % | +1,7 ± 1,8 |
+| 1,5 | 0,75 | 65 % | +2,0 ± 2,0 |
+
+Aucune forme ne fait mieux que l'actuelle, dans la marge d'erreur : rien ne montre que la partie 1 est mal réglée. Le faible poids de la partie 1 par rapport à la partie 2 vient surtout de ce que les constantes de la partie 2 ont été choisies sans unité.
+
 ## Parties à venir
 
 - Notre propre jet suivant.
