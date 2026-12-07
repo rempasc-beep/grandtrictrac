@@ -48,8 +48,8 @@ Hypothèse provisoire : le joueur qui fait un trou est supposé tenir. Il faudra
 Score de cette partie : l'acquis du coup lui-même, plus l'espérance de v2 sur nos 21 jets suivants depuis la position après notre coup. Ce jet suit en réalité celui de l'adversaire, dont la position est supposée figée.
 
 1. **Poids d'un jan, v1 = valeur du rang × survie.**
-   - Le rang se lit parmi le petit puis le grand jan, ceux qui ne sont pas pleins et restent faisables. Le premier vaut `VALEUR_RANG_1`, le second `VALEUR_RANG_2`.
-   - Le jan de retour n'est pas encore traité, et son v1 est nul.
+   - Le rang se lit parmi le petit jan, le grand jan puis le jan de retour, ceux qui ne sont pas pleins et restent faisables. Le premier vaut `VALEUR_RANG_1`, le second `VALEUR_RANG_2`, le troisième zéro.
+   - Quand le petit jan n'est plus faisable, le grand jan passe premier et le jan de retour second. Quand le grand jan ne l'est plus non plus, le jan de retour est seul et premier.
    - La survie est décrite plus bas.
 2. **v2 d'un jet.** On prend le plus grand des `C_CASE × v1` (le jet permet de faire une case dans le jan) et `C_DEMI × v1` (une demi-case), sur tous les coups légaux du jet et tous les jans. Les possibilités ne s'additionnent pas.
    - Case et demi-case se comptent en net (`ia2CaseFaite`). Une case, c'est une flèche de plus à deux dames ou plus. Une demi-case, c'est une flèche garnie de plus, sans case perdue.
@@ -81,6 +81,8 @@ Score de cette partie : l'acquis du coup lui-même, plus l'espérance de v2 sur 
 Probabilité que le jan soit plein, ou encore faisable (`canStillFill`), après quelques-uns de nos jets. On la calcule d'abord sur `N_SURVIE − 1` = 2 jets, puis sur `N_SURVIE` = 3 seulement si elle y est déjà sous 1 (`ia2Survie`). Elle vaut 1 en début de relevée, et baisse quand le jan va devoir être rompu : on doit jouer ses dés, et les dames en trop sont vite bloquées (jan de retour fermé tant que l'adversaire peut remplir ses jans, coin à prendre à deux dames). Elle sert à abandonner à temps un jan qui n'a presque plus de chance au profit du suivant.
 
 - **Nos dés seuls** : la position de l'adversaire reste figée.
+- **L'adversaire et la faisabilité.** La faisabilité ignore l'adversaire : `canStillFill` ne compte que nos dames. Une dame adverse sur une flèche de notre jan de retour, par exemple à son talon, ne rend donc pas le jan infaisable. Les coups simulés gardent en revanche sa position réelle. Ses jans fermés et ses flèches tenues contraignent nos dames, et c'est ce qui fait baisser la survie quand nos dames en trop n'ont plus de place. Sans l'adversaire, l'exemple ci-dessous aurait une survie de 1.
+- **Jan de retour.** Tant que l'adversaire peut remplir son petit jan, notre jan de retour est fermé : sa survie reste proche de 1, et ni case ni demi-case n'y est possible. Pour la politique gloutonne, le jan d'avant est celui des flèches 13 à 18.
 - **Politique gloutonne** (`ia2CoupSurvie`), au lieu d'essayer tous les coups à chaque jet. Le coup gardé est le premier selon, dans l'ordre :
   1. le plein est fait ;
   2. le jan reste faisable ;

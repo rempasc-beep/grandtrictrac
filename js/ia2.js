@@ -15,7 +15,7 @@
       probabilité du jet, sommée sur les 21 jets.
 
    2. Pleins. Chaque jan à remplir reçoit un poids v1 = valeur de son rang (le plus bas encore
-      à remplir : gros, le suivant : petit) × sa survie (probabilité qu'il soit plein ou encore
+      à remplir parmi petit, grand et retour : gros, le suivant : petit) × sa survie (probabilité qu'il soit plein ou encore
       faisable après quelques-uns de nos jets, ia2SurvieJan). Puis, pour chacun de nos 21 jets
       suivants, v2 = C_CASE × v1 si le jet permet de faire une case dans ce jan, C_DEMI × v1 une
       demi-case ; la plus grande possibilité du jet seule compte. Score : espérance de v2, plus
@@ -49,8 +49,8 @@ const IA2_K = {
   /* Nombre de nos jets simulés pour la survie d'un jan : on la calcule d'abord sur
      N_SURVIE − 1 jets, puis sur N_SURVIE seulement si elle y est déjà sous 1. */
   N_SURVIE: 3,
-  /* Valeur du rang d'un jan à remplir : le plus bas (petit, puis grand) encore faisable et pas
-     encore plein, puis le suivant. Le troisième vaut zéro. */
+  /* Valeur du rang d'un jan à remplir : le plus bas (petit, grand, puis retour) encore faisable
+     et pas encore plein, puis le suivant. Le troisième vaut zéro. */
   VALEUR_RANG_1: 1,
   VALEUR_RANG_2: 0.25,
   /* v2 d'un de nos jets suivants : C_CASE × v1 s'il permet de faire une case dans le jan,
@@ -176,11 +176,13 @@ function ia2ChooseMove(st, me, d1, d2, moves, K = IA2_K) {
 }
 
 /* ---------- Partie 2 : pleins. Survie d'un jan ----------
-   Un jan (premier point lo : 1 petit jan, 7 grand jan) « survit » s'il est plein, ou encore
-   faisable (canStillFill) après n de nos jets. On ne simule que nos dés : la position de
-   l'adversaire reste figée (elle ne compte que pour les flèches qui nous sont fermées). */
+   Un jan (premier point lo : 1 petit jan, 7 grand jan, 19 jan de retour) « survit » s'il est
+   plein, ou encore faisable (canStillFill) après n de nos jets. On ne simule que nos dés.
+   La faisabilité ignore l'adversaire (canStillFill ne compte que nos dames : une dame adverse
+   sur une flèche de notre jan de retour ne le rend pas infaisable). Les coups simulés gardent
+   sa position réelle, figée : ses jans fermés et ses flèches tenues contraignent nos dames. */
 
-const IA2_NOM_JAN = { 1: 'petit', 7: 'grand' };
+const IA2_NOM_JAN = { 1: 'petit', 7: 'grand', 19: 'retour' };
 
 /* Code d'une liste d'indices (0..5, plus proches du talon d'abord) : leur nombre d'abord,
    puis les plus proches du talon. */
@@ -284,13 +286,13 @@ function ia2Survie(st, me, lo, K = IA2_K, memo = new Map()) {
 }
 
 /* Poids v1 des jans dans la position st (après notre coup) : { lo: v1 }.
-   Rang : parmi le petit puis le grand jan, ceux qui ne sont pas pleins et restent faisables.
-   Le jan de retour n'est pas encore traité (v1 nul). */
+   Rang : parmi le petit jan, le grand jan puis le jan de retour, ceux qui ne sont pas pleins
+   et restent faisables. */
 function ia2PoidsJans(st, me, K = IA2_K, memo = new Map()) {
   const m = st.b[me], v1 = {};
   const rangs = [K.VALEUR_RANG_1, K.VALEUR_RANG_2];
   let r = 0;
-  for (const lo of [1, 7]) {
+  for (const lo of [1, 7, 19]) {
     if (isPlein(m, IA2_NOM_JAN[lo]) || !canStillFill(m, lo)) continue;
     if (r < rangs.length && rangs[r] > 0) v1[lo] = rangs[r] * ia2Survie(st, me, lo, K, memo);
     r++;

@@ -2,7 +2,7 @@
 /* Survie des jans (js/ia2.js, ia2SurvieJan) : exemple et chronométrage.
    node tools/survie-jan.js [décisions=40] [graine=1]
    Les décisions sont tirées de parties de l'ancienne IA (niveau 1) ; pour chacune, on calcule la
-   survie du petit et du grand jan après chaque coup candidat, comme le fera le score. */
+   survie des trois jans après chaque coup candidat, comme le fera le score. */
 Object.assign(globalThis, require('../js/rules.js'));
 Object.assign(globalThis, require('../js/ai.js'));
 const { ia2SurvieJan, ia2Survie } = require('../js/ia2.js');
@@ -49,7 +49,7 @@ for (const n of [2, 3, 'adaptée']) {
     const memo = new Map();
     for (const mv of moves) {
       const after = applyMoveSim(st, 0, mv);
-      for (const lo of [1, 7]) n === 'adaptée' ? ia2Survie(after, 0, lo, undefined, memo) : ia2SurvieJan(after, 0, lo, n, memo);
+      for (const lo of [1, 7, 19]) n === 'adaptée' ? ia2Survie(after, 0, lo, undefined, memo) : ia2SurvieJan(after, 0, lo, n, memo);
     }
     temps.push(Number(process.hrtime.bigint() - t0) / 1e6);
     cand += moves.length;

@@ -87,4 +87,5 @@ Aujourd'hui, le joueur qui fait un trou au jet de l'adversaire est supposé teni
 
 - **Marche du rang :** quand le petit jan devient impossible, le grand jan passe de la petite valeur de rang à la grosse. Un coup qui gâche un petit jan peu probable pourrait ainsi faire monter le score. Variante continue : poids(grand) = G × (1 − survie du petit) + g × survie du petit.
 - **Quitter le coin :** seule la prise du coin rapporte un bonus ; le quitter ne coûte rien de plus que la case perdue dans le grand jan. Si les matchs montrent que l'IA le quitte trop tôt, on comptera la tenue du coin plutôt que sa prise.
-- **Jan de retour :** sa faisabilité dépend de l'adversaire (flèches qu'il tient, et fermées tant qu'il peut remplir son petit jan) ; `canStillFill` ne regarde que nos dames.
+- **Jan de retour :** sa faisabilité ignore l'adversaire. Une de ses dames qui resterait longtemps sur une flèche de notre jan de retour (son talon, par exemple) rendrait le plein impossible sans que la survie le voie. À revoir si les matchs le montrent.
+- **Sortie :** aucun terme ne guide la sortie des dames ; une fois les dames rentrées dans le jan de retour, seule la partie 1 joue.
