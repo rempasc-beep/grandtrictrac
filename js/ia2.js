@@ -18,7 +18,9 @@
       à remplir : gros, le suivant : petit) × sa survie (probabilité qu'il soit plein ou encore
       faisable après quelques-uns de nos jets, ia2SurvieJan). Puis, pour chacun de nos 21 jets
       suivants, v2 = C_CASE × v1 si le jet permet de faire une case dans ce jan, C_DEMI × v1 une
-      demi-case ; la plus grande possibilité du jet seule compte. Score : espérance de v2.
+      demi-case ; la plus grande possibilité du jet seule compte. Score : espérance de v2, plus
+      l'acquis du coup lui-même : pour chaque jan, v1 × (valeur de ses cases et demi-cases après
+      le coup − avant), une case valant C_CASE_FAITE et une demi-case C_DEMI_FAITE.
 
    Toutes les constantes sont dans IA2_K, passé en paramètre partout pour pouvoir les optimiser.
    ============================================================ */
@@ -53,6 +55,10 @@ const IA2_K = {
      C_DEMI × v1 une demi-case. */
   C_CASE: 2,
   C_DEMI: 0.5,
+  /* Acquis du coup lui-même : valeur d'une case (flèche du jan à deux dames ou plus) et d'une
+     demi-case (une dame) ; on compte, pour chaque jan, v1 × (valeur après − valeur avant). */
+  C_CASE_FAITE: 3,
+  C_DEMI_FAITE: 0.75,
 };
 
 /* Les 21 jets, avec leur probabilité. */
@@ -147,7 +153,7 @@ function ia2ScoreJetsAdverses(after, me, K = IA2_K) {
 function ia2ScoreCoup(st, me, mv, K = IA2_K, memo = new Map()) {
   if (mv.off === 15) return Infinity;
   const after = applyMoveSim(st, me, mv);
-  return ia2ScoreJetsAdverses(after, me, K) + ia2ScorePleins(after, me, K, memo);
+  return ia2ScoreJetsAdverses(after, me, K) + ia2ScorePleins(after, me, K, memo, st.b[me]);
 }
 
 /* Choix du coup : le meilleur score. */
@@ -238,7 +244,8 @@ function ia2SurvieJan(st, me, lo, n = IA2_K.N_SURVIE, memo = new Map()) {
   const vu = memo.get(h);
   if (vu !== undefined) return vu;
   /* Marge la plus faible de canStillFill. Chaque dé fait passer au plus une dame au-delà
-     d'une flèche : si la marge vaut au moins le nombre de dés, tout coup garde le jan faisable. */
+     d'une flèche (un doublet ne se joue que deux fois) : si la marge vaut au moins 2, tout coup
+     garde le jan faisable. */
   let marge = Infinity;
   if (n === 1) {
     let c = 0;
@@ -247,7 +254,7 @@ function ia2SurvieJan(st, me, lo, n = IA2_K.N_SURVIE, memo = new Map()) {
   }
   let s = 0;
   for (const [d1, d2, p] of IA2_JETS) {
-    if (n === 1 && marge >= (d1 === d2 ? 4 : 2)) { s += p; continue; }
+    if (n === 1 && marge >= 2) { s += p; continue; }
     const moves = genMoves(st, me, d1, d2);
     /* dernier jet : la politique fait le plein, sinon garde le jan faisable si un coup le permet */
     if (n === 1) {
@@ -297,15 +304,26 @@ function ia2CaseFaite(m0, m1, lo) {
   return o1 > o0 && c1 >= c0 ? 1 : 0;
 }
 
-/* Partie 2 du score : espérance, sur nos 21 jets suivants depuis st, de v2 = la plus grande
-   valeur C_CASE × v1 ou C_DEMI × v1 qu'un coup légal du jet permet (position de l'adversaire
-   figée). */
-function ia2ScorePleins(st, me, K = IA2_K, memo = new Map()) {
+/* Valeur des cases et demi-cases du jan lo : C_CASE_FAITE par flèche à deux dames ou plus,
+   C_DEMI_FAITE par flèche à une dame. */
+function ia2ValeurCases(m, lo, K = IA2_K) {
+  let v = 0;
+  for (let p = lo; p < lo + 6; p++) v += m[p] >= 2 ? K.C_CASE_FAITE : m[p] === 1 ? K.C_DEMI_FAITE : 0;
+  return v;
+}
+
+/* Partie 2 du score, pour la position st après notre coup :
+   - acquis du coup (si m0, nos dames avant le coup, est donné) : pour chaque jan,
+     v1 × (ia2ValeurCases après − avant) ; une case défaite se retranche ;
+   - espérance, sur nos 21 jets suivants depuis st, de v2 = la plus grande valeur C_CASE × v1
+     ou C_DEMI × v1 qu'un coup légal du jet permet (position de l'adversaire figée). */
+function ia2ScorePleins(st, me, K = IA2_K, memo = new Map(), m0 = null) {
   const v1 = ia2PoidsJans(st, me, K, memo);
   const jans = Object.keys(v1).map(Number).filter(lo => v1[lo] > 0);
   if (!jans.length) return 0;
   const m = st.b[me];
   let s = 0;
+  if (m0) for (const lo of jans) s += v1[lo] * (ia2ValeurCases(m, lo, K) - ia2ValeurCases(m0, lo, K));
   for (const [d1, d2, p] of IA2_JETS) {
     let best = 0;
     for (const mv of genMoves(st, me, d1, d2)) {
@@ -322,5 +340,5 @@ function ia2ScorePleins(st, me, K = IA2_K, memo = new Map()) {
 
 if (typeof module !== 'undefined') {
   module.exports = { IA2_K, IA2_JETS, ia2ValeurPoints, pointImportance, ia2BilanJet, ia2ScoreJetsAdverses, ia2ScoreCoup, ia2ChooseMove,
-    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2CaseFaite, ia2ScorePleins };
+    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2CaseFaite, ia2ValeurCases, ia2ScorePleins };
 }
