@@ -66,6 +66,7 @@ Score de cette partie : l'acquis du coup lui-même, plus l'espérance de v2 sur 
 
 | Constante | Valeur |
 |---|---|
+| `POIDS_PLEINS` | 3 |
 | `N_SURVIE` | 3 |
 | `VALEUR_RANG_1` | 1 |
 | `VALEUR_RANG_2` | 0,25 |
@@ -93,6 +94,23 @@ Probabilité que le jan soit plein, ou encore faisable (`canStillFill`), après 
 - **Précision** : sur 23 positions tirées de parties, l'écart moyen avec la politique optimale (tous les coups essayés) est de 0,02, et le pire de 0,08. Compter les places en net plutôt que « flèches vides, puis demi-cases » réduit l'écart (0,033 et 0,18 sinon). Exemple : 4 dames au talon, flèche 2 vide, flèches 3 à 6 garnies, 3 dames dans le grand jan : survie 0,07 (0,08 avec la politique optimale).
 - **Calcul** : mémoïsation sur la position, à partager entre les coups candidats d'une décision. Au dernier jet, il suffit de savoir si un coup garde le jan faisable ; et si la marge la plus faible de `canStillFill` vaut au moins 2, tout coup le garde (chaque dé fait passer au plus une dame au-delà d'une flèche, et un doublet ne se joue que deux fois).
 - **Coût de la survie seule** (`node tools/survie-jan.js`, petit et grand jan pour tous les coups candidats d'une décision) : avec n = 3, environ 180 ms en moyenne par décision, 520 ms pour 90 % des décisions, 1,3 s au pire ; avec n = 2, 10 ms en moyenne et 60 ms au pire ; avec 2 puis 3 si besoin, 1 ms en médiane, 120 ms en moyenne, 1,2 s au pire.
+
+### Poids de la partie 2
+
+`POIDS_PLEINS` multiplie la partie 2 dans le score d'un coup. Il a été réglé par des matchs de 60 parties contre l'ancienne IA au niveau 2 (`node tools/match.js 60 nouvelle:POIDS_PLEINS=… ancienne:2 11`) :
+
+| `POIDS_PLEINS` | Parties gagnées | Écart de trous par partie |
+|---|---|---|
+| 0 (partie 1 seule) | 3 % | −9,1 ± 1,1 |
+| 0,5 | 40 % | −1,7 ± 2,0 |
+| 1 | 50 % | +0,5 ± 2,1 |
+| 2 | 62 % | +2,3 ± 1,9 |
+| 3 | 58 % | +2,0 ± 2,0 |
+| 4 | 62 % | +2,5 ± 1,8 |
+| 6 | 55 % | +0,7 ± 1,8 |
+| 8 | 60 % | +1,7 ± 1,9 |
+
+Le score monte jusqu'à 2, puis reste sur un plateau de 2 à 4, et redescend peut-être au-delà ; les écarts sur le plateau sont dans la marge d'erreur. On garde 3, au milieu du plateau. Avec ce réglage, la nouvelle IA bat l'ancienne au niveau 2. Il faut environ 190 ms par coup.
 
 ## Parties à venir
 

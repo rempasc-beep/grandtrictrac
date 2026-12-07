@@ -47,8 +47,8 @@ const IA2_K = {
      a des points en bredouille ; en marquant, on la lui ôte. */
   BONUS_DEBREDOUILLE: 1.5,
   /* Poids de la partie 2 (pleins) par rapport à la partie 1 : la partie 2 est multipliée par
-     ce poids. Réglé par des matchs. */
-  POIDS_PLEINS: 1,
+     ce poids. Réglé par des matchs (voir IA-CONSTRUCTION.md) : plateau de 2 à 4. */
+  POIDS_PLEINS: 3,
   /* Nombre de nos jets simulés pour la survie d'un jan : on la calcule d'abord sur
      N_SURVIE − 1 jets, puis sur N_SURVIE seulement si elle y est déjà sous 1. */
   N_SURVIE: 3,
