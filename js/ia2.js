@@ -21,6 +21,8 @@
       demi-case ; la plus grande possibilité du jet seule compte. Score : espérance de v2, plus
       l'acquis du coup lui-même : pour chaque jan, v1 × (valeur de ses cases et demi-cases après
       le coup − avant), une case valant C_CASE_FAITE et une demi-case C_DEMI_FAITE.
+      Coin de repos : BONUS_COIN quand le coup le prend ; au jet suivant, un coup qui le prend
+      ajoute BONUS_COIN_PROCHAIN à sa valeur.
 
    Toutes les constantes sont dans IA2_K, passé en paramètre partout pour pouvoir les optimiser.
    ============================================================ */
@@ -59,6 +61,10 @@ const IA2_K = {
      demi-case (une dame) ; on compte, pour chaque jan, v1 × (valeur après − valeur avant). */
   C_CASE_FAITE: 3,
   C_DEMI_FAITE: 0.75,
+  /* Prise du coin de repos par le coup (de lui-même ou par puissance). */
+  BONUS_COIN: 4,
+  /* Au jet suivant, un coup qui prend le coin ajoute ce bonus à sa valeur v2. */
+  BONUS_COIN_PROCHAIN: 2.5,
 };
 
 /* Les 21 jets, avec leur probabilité. */
@@ -314,24 +320,34 @@ function ia2ValeurCases(m, lo, K = IA2_K) {
 
 /* Partie 2 du score, pour la position st après notre coup :
    - acquis du coup (si m0, nos dames avant le coup, est donné) : pour chaque jan,
-     v1 × (ia2ValeurCases après − avant) ; une case défaite se retranche ;
-   - espérance, sur nos 21 jets suivants depuis st, de v2 = la plus grande valeur C_CASE × v1
-     ou C_DEMI × v1 qu'un coup légal du jet permet (position de l'adversaire figée). */
+     v1 × (ia2ValeurCases après − avant) ; une case défaite se retranche ; BONUS_COIN si le
+     coup prend le coin de repos ;
+   - espérance, sur nos 21 jets suivants depuis st, de v2 = la plus grande valeur qu'un coup
+     légal du jet permet (position de l'adversaire figée). Valeur d'un coup : la plus grande des
+     C_CASE × v1 (case) ou C_DEMI × v1 (demi-case) sur les jans, plus BONUS_COIN_PROCHAIN s'il
+     prend le coin. */
 function ia2ScorePleins(st, me, K = IA2_K, memo = new Map(), m0 = null) {
   const v1 = ia2PoidsJans(st, me, K, memo);
   const jans = Object.keys(v1).map(Number).filter(lo => v1[lo] > 0);
-  if (!jans.length) return 0;
   const m = st.b[me];
   let s = 0;
-  if (m0) for (const lo of jans) s += v1[lo] * (ia2ValeurCases(m, lo, K) - ia2ValeurCases(m0, lo, K));
+  if (m0) {
+    for (const lo of jans) s += v1[lo] * (ia2ValeurCases(m, lo, K) - ia2ValeurCases(m0, lo, K));
+    if (m0[COIN] === 0 && m[COIN] >= 2) s += K.BONUS_COIN;
+  }
+  const coinLibre = m[COIN] === 0 && K.BONUS_COIN_PROCHAIN > 0;
+  if (!jans.length && !coinLibre) return s;
   for (const [d1, d2, p] of IA2_JETS) {
     let best = 0;
     for (const mv of genMoves(st, me, d1, d2)) {
+      let v = 0;
       for (const lo of jans) {
         const f = ia2CaseFaite(m, mv.final, lo);
-        const v = f === 2 ? K.C_CASE * v1[lo] : f === 1 ? K.C_DEMI * v1[lo] : 0;
-        if (v > best) best = v;
+        const w = f === 2 ? K.C_CASE * v1[lo] : f === 1 ? K.C_DEMI * v1[lo] : 0;
+        if (w > v) v = w;
       }
+      if (coinLibre && mv.final[COIN] >= 2) v += K.BONUS_COIN_PROCHAIN;
+      if (v > best) best = v;
     }
     s += p * best;
   }

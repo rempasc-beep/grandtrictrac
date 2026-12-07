@@ -60,6 +60,9 @@ Score de cette partie : l'acquis du coup lui-même, plus l'espérance de v2 sur 
    - v1 est celui de la position après le coup : un coup qui fait une case mais condamne le jan n'y gagne presque rien. La case qui remplit le jan ne compte pas ici, car le jan plein sort du rang.
    - Sans ce terme, une case faite maintenant ôterait une occasion au jet suivant, et l'IA pourrait préférer garder une demi-case.
    - Le risque qu'une demi-case soit battue est déjà compté dans la partie 1.
+4. **Coin de repos.**
+   - Le coup qui le prend, de lui-même ou par puissance, reçoit `BONUS_COIN`, en plus de la case qu'il fait dans le grand jan.
+   - Au jet suivant, s'il est vide, la valeur d'un coup qui le prend est augmentée de `BONUS_COIN_PROCHAIN`. Ce bonus s'ajoute à la valeur du coup (sa meilleure case ou demi-case) avant qu'on prenne le maximum sur les coups du jet.
 
 | Constante | Valeur |
 |---|---|
@@ -70,6 +73,8 @@ Score de cette partie : l'acquis du coup lui-même, plus l'espérance de v2 sur 
 | `C_DEMI` | 0,5 |
 | `C_CASE_FAITE` | 3 |
 | `C_DEMI_FAITE` | 0,75 |
+| `BONUS_COIN` | 4 |
+| `BONUS_COIN_PROCHAIN` | 2,5 |
 
 ### Survie d'un jan (`ia2SurvieJan`)
 
