@@ -14,9 +14,11 @@
       par un trou de l'autre. Importance pour nous moins importance pour lui, pondérée par la
       probabilité du jet, sommée sur les 21 jets.
 
-   2. Pleins (en construction). Pour l'instant seulement la survie d'un jan (ia2SurvieJan) :
-      probabilité que le jan soit plein ou encore faisable après N_SURVIE de nos jets, ses dés
-      seuls, chaque jet joué par une politique gloutonne qui cherche à le remplir (ia2CoupSurvie).
+   2. Pleins. Chaque jan à remplir reçoit un poids v1 = valeur de son rang (le plus bas encore
+      à remplir : gros, le suivant : petit) × sa survie (probabilité qu'il soit plein ou encore
+      faisable après quelques-uns de nos jets, ia2SurvieJan). Puis, pour chacun de nos 21 jets
+      suivants, v2 = C_CASE × v1 si le jet permet de faire une case dans ce jan, C_DEMI × v1 une
+      demi-case ; la plus grande possibilité du jet seule compte. Score : espérance de v2.
 
    Toutes les constantes sont dans IA2_K, passé en paramètre partout pour pouvoir les optimiser.
    ============================================================ */
@@ -40,8 +42,17 @@ const IA2_K = {
   /* Débredouiller sans prendre la bredouille : on a déjà des points sans bredouille, l'adversaire
      a des points en bredouille ; en marquant, on la lui ôte. */
   BONUS_DEBREDOUILLE: 1.5,
-  /* Nombre de nos jets simulés pour la survie d'un jan (ia2SurvieJan). */
+  /* Nombre de nos jets simulés pour la survie d'un jan : on la calcule d'abord sur
+     N_SURVIE − 1 jets, puis sur N_SURVIE seulement si elle y est déjà sous 1. */
   N_SURVIE: 3,
+  /* Valeur du rang d'un jan à remplir : le plus bas (petit, puis grand) encore faisable et pas
+     encore plein, puis le suivant. Le troisième vaut zéro. */
+  VALEUR_RANG_1: 1,
+  VALEUR_RANG_2: 0.25,
+  /* v2 d'un de nos jets suivants : C_CASE × v1 s'il permet de faire une case dans le jan,
+     C_DEMI × v1 une demi-case. */
+  C_CASE: 2,
+  C_DEMI: 0.5,
 };
 
 /* Les 21 jets, avec leur probabilité. */
@@ -131,10 +142,12 @@ function ia2ScoreJetsAdverses(after, me, K = IA2_K) {
   return s;
 }
 
-/* Score d'un coup (pour l'instant : partie 1 seule). */
-function ia2ScoreCoup(st, me, mv, K = IA2_K) {
+/* Score d'un coup : partie 1 (jet de l'adversaire) + partie 2 (pleins).
+   memo : mémoïsation de la survie des jans, partagée entre les coups d'une même décision. */
+function ia2ScoreCoup(st, me, mv, K = IA2_K, memo = new Map()) {
   if (mv.off === 15) return Infinity;
-  return ia2ScoreJetsAdverses(applyMoveSim(st, me, mv), me, K);
+  const after = applyMoveSim(st, me, mv);
+  return ia2ScoreJetsAdverses(after, me, K) + ia2ScorePleins(after, me, K, memo);
 }
 
 /* Choix du coup : le meilleur score. */
@@ -142,14 +155,15 @@ function ia2ChooseMove(st, me, d1, d2, moves, K = IA2_K) {
   const uniq = dedupeMoves(moves);
   if (uniq.length === 1) return uniq[0];
   let best = null, bestV = -Infinity;
+  const memo = new Map();
   for (const mv of uniq) {
-    const v = ia2ScoreCoup(st, me, mv, K);
+    const v = ia2ScoreCoup(st, me, mv, K, memo);
     if (v > bestV) { bestV = v; best = mv; }
   }
   return best;
 }
 
-/* ---------- Partie 2 (en construction) : survie d'un jan ----------
+/* ---------- Partie 2 : pleins. Survie d'un jan ----------
    Un jan (premier point lo : 1 petit jan, 7 grand jan) « survit » s'il est plein, ou encore
    faisable (canStillFill) après n de nos jets. On ne simule que nos dés : la position de
    l'adversaire reste figée (elle ne compte que pour les flèches qui nous sont fermées). */
@@ -249,7 +263,64 @@ function ia2SurvieJan(st, me, lo, n = IA2_K.N_SURVIE, memo = new Map()) {
   return s;
 }
 
+/* Survie avec N_SURVIE − 1 jets, puis N_SURVIE si elle y est déjà sous 1
+   (la survie ne peut que baisser avec plus de jets). */
+function ia2Survie(st, me, lo, K = IA2_K, memo = new Map()) {
+  const p = ia2SurvieJan(st, me, lo, K.N_SURVIE - 1, memo);
+  return p < 1 - 1e-9 ? ia2SurvieJan(st, me, lo, K.N_SURVIE, memo) : p;
+}
+
+/* Poids v1 des jans dans la position st (après notre coup) : { lo: v1 }.
+   Rang : parmi le petit puis le grand jan, ceux qui ne sont pas pleins et restent faisables.
+   Le jan de retour n'est pas encore traité (v1 nul). */
+function ia2PoidsJans(st, me, K = IA2_K, memo = new Map()) {
+  const m = st.b[me], v1 = {};
+  const rangs = [K.VALEUR_RANG_1, K.VALEUR_RANG_2];
+  let r = 0;
+  for (const lo of [1, 7]) {
+    if (isPlein(m, IA2_NOM_JAN[lo]) || !canStillFill(m, lo)) continue;
+    if (r < rangs.length && rangs[r] > 0) v1[lo] = rangs[r] * ia2Survie(st, me, lo, K, memo);
+    r++;
+  }
+  return v1;
+}
+
+/* Ce que le coup m0 → m1 fait dans le jan lo, en net : 2 une case (plus de flèches à deux
+   dames ou plus), 1 une demi-case (plus de flèches garnies, sans case perdue), 0 rien. */
+function ia2CaseFaite(m0, m1, lo) {
+  let c0 = 0, c1 = 0, o0 = 0, o1 = 0;
+  for (let p = lo; p < lo + 6; p++) {
+    if (m0[p] >= 2) c0++; if (m1[p] >= 2) c1++;
+    if (m0[p] >= 1) o0++; if (m1[p] >= 1) o1++;
+  }
+  if (c1 > c0) return 2;
+  return o1 > o0 && c1 >= c0 ? 1 : 0;
+}
+
+/* Partie 2 du score : espérance, sur nos 21 jets suivants depuis st, de v2 = la plus grande
+   valeur C_CASE × v1 ou C_DEMI × v1 qu'un coup légal du jet permet (position de l'adversaire
+   figée). */
+function ia2ScorePleins(st, me, K = IA2_K, memo = new Map()) {
+  const v1 = ia2PoidsJans(st, me, K, memo);
+  const jans = Object.keys(v1).map(Number).filter(lo => v1[lo] > 0);
+  if (!jans.length) return 0;
+  const m = st.b[me];
+  let s = 0;
+  for (const [d1, d2, p] of IA2_JETS) {
+    let best = 0;
+    for (const mv of genMoves(st, me, d1, d2)) {
+      for (const lo of jans) {
+        const f = ia2CaseFaite(m, mv.final, lo);
+        const v = f === 2 ? K.C_CASE * v1[lo] : f === 1 ? K.C_DEMI * v1[lo] : 0;
+        if (v > best) best = v;
+      }
+    }
+    s += p * best;
+  }
+  return s;
+}
+
 if (typeof module !== 'undefined') {
   module.exports = { IA2_K, IA2_JETS, ia2ValeurPoints, pointImportance, ia2BilanJet, ia2ScoreJetsAdverses, ia2ScoreCoup, ia2ChooseMove,
-    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan };
+    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2CaseFaite, ia2ScorePleins };
 }

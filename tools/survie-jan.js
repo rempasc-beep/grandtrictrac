@@ -5,7 +5,7 @@
    survie du petit et du grand jan après chaque coup candidat, comme le fera le score. */
 Object.assign(globalThis, require('../js/rules.js'));
 Object.assign(globalThis, require('../js/ai.js'));
-const { ia2SurvieJan } = require('../js/ia2.js');
+const { ia2SurvieJan, ia2Survie } = require('../js/ia2.js');
 
 const [N = 40, SEED = 1] = process.argv.slice(2).map(Number);
 let seed = SEED;
@@ -16,6 +16,8 @@ Math.random = () => {
   return ((t ^ t >>> 14) >>> 0) / 4294967296;
 };
 const de = () => 1 + Math.floor(Math.random() * 6);
+
+/* n = 2, n = 3, puis « adaptée » : 2 jets, et 3 seulement si la survie y est déjà sous 1 (ia2Survie). */
 
 /* Exemple : 4 dames au talon, flèche 2 vide, 3 à 6 garnies, 3 dames dans le grand jan. */
 const ex = newState();
@@ -39,7 +41,7 @@ while (decisions.length < N) {
   }
 }
 
-for (const n of [2, 3]) {
+for (const n of [2, 3, 'adaptée']) {
   const temps = [];
   let cand = 0;
   for (const { st, moves } of decisions) {
@@ -47,7 +49,7 @@ for (const n of [2, 3]) {
     const memo = new Map();
     for (const mv of moves) {
       const after = applyMoveSim(st, 0, mv);
-      for (const lo of [1, 7]) ia2SurvieJan(after, 0, lo, n, memo);
+      for (const lo of [1, 7]) n === 'adaptée' ? ia2Survie(after, 0, lo, undefined, memo) : ia2SurvieJan(after, 0, lo, n, memo);
     }
     temps.push(Number(process.hrtime.bigint() - t0) / 1e6);
     cand += moves.length;
