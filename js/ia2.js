@@ -46,6 +46,9 @@ const IA2_K = {
   /* Débredouiller sans prendre la bredouille : on a déjà des points sans bredouille, l'adversaire
      a des points en bredouille ; en marquant, on la lui ôte. */
   BONUS_DEBREDOUILLE: 1.5,
+  /* Poids de la partie 2 (pleins) par rapport à la partie 1 : la partie 2 est multipliée par
+     ce poids. Réglé par des matchs. */
+  POIDS_PLEINS: 1,
   /* Nombre de nos jets simulés pour la survie d'un jan : on la calcule d'abord sur
      N_SURVIE − 1 jets, puis sur N_SURVIE seulement si elle y est déjà sous 1. */
   N_SURVIE: 3,
@@ -159,7 +162,8 @@ function ia2ScoreJetsAdverses(after, me, K = IA2_K) {
 function ia2ScoreCoup(st, me, mv, K = IA2_K, memo = new Map()) {
   if (mv.off === 15) return Infinity;
   const after = applyMoveSim(st, me, mv);
-  return ia2ScoreJetsAdverses(after, me, K) + ia2ScorePleins(after, me, K, memo, st.b[me]);
+  const p2 = K.POIDS_PLEINS ? K.POIDS_PLEINS * ia2ScorePleins(after, me, K, memo, st.b[me]) : 0;
+  return ia2ScoreJetsAdverses(after, me, K) + p2;
 }
 
 /* Choix du coup : le meilleur score. */
