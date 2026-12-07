@@ -109,8 +109,12 @@ Probabilité que le jan soit plein, ou encore faisable (`canStillFill`), après 
 | 4 | 62 % | +2,5 ± 1,8 |
 | 6 | 55 % | +0,7 ± 1,8 |
 | 8 | 60 % | +1,7 ± 1,9 |
+| 16 | 62 % | +1,5 ± 1,8 |
+| 32 | 53 % | +1,0 ± 1,8 |
+| 64 | 58 % | +0,8 ± 1,8 |
+| 128 | 48 % | −0,2 ± 1,7 |
 
-Le score monte jusqu'à 2, puis reste sur un plateau de 2 à 4, et redescend peut-être au-delà ; les écarts sur le plateau sont dans la marge d'erreur. On garde 3, au milieu du plateau. Avec ce réglage, la nouvelle IA bat l'ancienne au niveau 2. Il faut environ 190 ms par coup.
+Le score monte jusqu'à 2, reste sur un plateau de 2 à 4, puis ne baisse que lentement : environ un trou par partie de moins à 32 ou 64, et l'égalité avec l'ancienne IA à 128, où la partie 1 ne sert presque plus qu'à départager les coups. Les écarts voisins sont dans la marge d'erreur. On garde 3, au milieu du plateau. Avec ce réglage, la nouvelle IA bat l'ancienne au niveau 2. Il faut environ 190 ms par coup.
 
 ## Parties à venir
 
