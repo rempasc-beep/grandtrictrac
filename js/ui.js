@@ -35,6 +35,7 @@ const G = {
   seenSwap: null,         // dames du moment, mises de côté pendant « Points réels »
   swap: false,            // le joueur a choisi les dames vertes (couleurs des camps échangées)
   colorPref: 'blanc',
+  talonDroite: false,     // tablier vu en miroir : talons, casiers et départ des fichets à droite (affichage seul)
   pendingDice: null,      // dés du jet en cours d'une partie reprise : rejoués à l'identique
   aiDice: null,           // dés du dernier jet de l'ordinateur : restent au tablier, pâlis, jusqu'au jet du joueur
   /* Type de partie (écran d'accueil) : en douze trous, ou à écrire en n marqués (js/ecrire.js).
@@ -205,6 +206,10 @@ function renderBoard(svg = $('board')) {
   const st = G.st;
 
   boardDefs(svg);
+  /* talon à droite : le tablier est dessiné comme d'habitude dans un groupe retourné de gauche à
+     droite ; les textes sont ensuite remis à l'endroit (redresserTextes) */
+  const root = svg;
+  if (G.talonDroite) svg = el('g', { transform: `matrix(-1 0 0 1 ${BW} 0)` }, root);
   /* fond noir, sans liseré clair autour du tablier */
   el('rect', { x: 0, y: 0, width: BW, height: BH, fill: '#050302', rx: 10 }, svg);
   el('rect', { x: 6, y: FRAME_T - 8, width: BW - 12, height: FRAME_H + 16, fill: 'url(#g-rim)', stroke: '#050302', 'stroke-width': 2, rx: 6 }, svg);
@@ -307,6 +312,18 @@ function renderBoard(svg = $('board')) {
   renderMarkTargets(svg);
   if (G.hints && G.hintsOn) renderHints(svg, G.hints);
   drawButtons(svg);
+  if (svg !== root) redresserTextes(svg);
+}
+/* Tablier en miroir : chaque texte est retourné autour de son abscisse, ce qui annule le miroir
+   du groupe (il est seulement déplacé) ; un texte calé à gauche de x l'est alors à droite, et
+   inversement, pour rester du même côté de ce qu'il accompagne (nombre de trous près du fichet). */
+const ANCRE_MIROIR = { start: 'end', end: 'start' };
+function redresserTextes(g) {
+  for (const n of g.querySelectorAll('text')) {
+    const x = parseFloat(n.getAttribute('x')) || 0, a = n.getAttribute('text-anchor');
+    n.setAttribute('transform', `matrix(-1 0 0 1 ${2 * x} 0)`);
+    if (ANCRE_MIROIR[a]) n.setAttribute('text-anchor', ANCRE_MIROIR[a]);
+  }
 }
 
 /* ---------- Marque : trous (fichets) et jetons de points ---------- */
@@ -2137,6 +2154,20 @@ function setColor(color) {
   try { localStorage.setItem(COLOR_KEY, G.colorPref); } catch (e) { /* stockage indisponible */ }
   if (!partieEnCours()) { G.swap = G.colorPref === 'vert'; if (G.st) renderAll(); }   // tablier d'attente : aussitôt
 }
+/* Côté du talon du joueur : à gauche (par défaut) ou à droite. À droite, le tablier est vu en miroir
+   (talons et coins échangés de côté, casiers et départ des fichets à droite). Simple affichage :
+   retenu, et appliqué aussitôt, même en cours de partie. */
+const TALON_KEY = 'trictrac.talon';
+function savedTalon() {
+  try { return localStorage.getItem(TALON_KEY) === 'droite' ? 'droite' : 'gauche'; }
+  catch (e) { return 'gauche'; }
+}
+function setTalon(cote) {
+  G.talonDroite = cote === 'droite';
+  for (const b of document.querySelectorAll('.talon-btn')) b.setAttribute('aria-pressed', String((b.dataset.talon === 'droite') === G.talonDroite));
+  try { localStorage.setItem(TALON_KEY, G.talonDroite ? 'droite' : 'gauche'); } catch (e) { /* stockage indisponible */ }
+  if (G.st) renderBoard();
+}
 /* Règles optionnelles, retenues d'une partie à l'autre ; un changement s'applique à la partie suivante. */
 const UNDO_KEY = 'trictrac.undo';
 const UNDO_MODES = ['touchee', 'deplacee', 'libre'];
@@ -2453,6 +2484,8 @@ document.addEventListener('DOMContentLoaded', () => {
   $('btn-start').addEventListener('click', () => startWithLevel(selectedLevel()));
   for (const b of document.querySelectorAll('.color-btn'))
     b.addEventListener('click', () => setColor(b.dataset.color));
+  for (const b of document.querySelectorAll('.talon-btn'))
+    b.addEventListener('click', () => setTalon(b.dataset.talon));
   for (const b of document.querySelectorAll('.mode-btn'))
     b.addEventListener('click', () => setModePref(b.dataset.mode, G.marquesPref));
   for (const b of document.querySelectorAll('.marques-btn'))
@@ -2514,6 +2547,7 @@ document.addEventListener('DOMContentLoaded', () => {
   /* tablier en position de départ derrière l'écran d'accueil */
   G.level = savedLevel();
   setColor(savedColor());
+  setTalon(savedTalon());
   setUndoMode(savedUndoMode());
   setEcoleMode(savedEcoleMode());
   loadOpts();

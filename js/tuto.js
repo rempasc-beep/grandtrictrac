@@ -35,18 +35,18 @@ const TUTO_TXT = {
       "L'ordinateur marque lui aussi ses points et peut se tromper : à vous de le mettre à l'école. " +
       'Pendant le tutoriel, les explications montrent quand même les points du jet.' + ecolesConseil(o) },
     'deplacement': { t: 'Déplacer les dames', a: 'marche', x:
-      'Vos 15 dames partent de votre <b>talon</b>, en bas à gauche. Elles avancent vers la droite le long du bas du tablier, ' +
-      'reviennent par le haut et sortent à gauche. Chaque dé fait avancer une dame d\'autant de flèches, et une même dame ' +
+      'Vos 15 dames partent de votre <b>talon</b>, en bas à {G}. Elles avancent vers la {D} le long du bas du tablier, ' +
+      'reviennent par le haut et sortent à {G}. Chaque dé fait avancer une dame d\'autant de flèches, et une même dame ' +
       "peut jouer les deux dés à la suite (<b>tout d'une</b>). Cliquez sur une dame, puis sur sa flèche d'arrivée ; " +
       "il faut jouer les deux dés quand c'est possible.<br>Toutes les flèches ne sont pas accessibles : on vous expliquera " +
-      "pourquoi au fil de la partie. Une seule vous est fermée pour toujours : le <b>coin de l'adversaire</b>, en haut à droite, " +
+      "pourquoi au fil de la partie. Une seule vous est fermée pour toujours : le <b>coin de l'adversaire</b>, en haut à {D}, " +
       "juste en face de votre coin. On ne peut jamais s'y arrêter ; s'il est vide, une dame qui joue tout d'une peut seulement y passer." },
     'fleche-tenue': { t: 'Flèche tenue', a: 'marche', x:
       "Contrairement au backgammon, une flèche où se trouve une dame de l'adversaire, même seule, vous est fermée : " +
       "on ne s'y arrête pas, et on ne prend jamais de dame. Une dame seule peut être <b>battue</b>, mais seulement " +
       'pour les points : elle ne bouge pas.' },
     'coin-repos': { t: 'Le coin de repos', a: 'marche', x:
-      'Votre <b>coin de repos</b> est la dernière flèche en bas à droite. Il ne se prend qu\'avec deux dames à la fois, ' +
+      'Votre <b>coin de repos</b> est la dernière flèche en bas à {D}. Il ne se prend qu\'avec deux dames à la fois, ' +
       'dans le même coup, et on ne peut jamais y laisser une dame seule : les deux dernières en repartent ensemble. ' +
       "Une dame seule peut seulement y passer, en jouant tout d'une. " +
       'Tenir son coin est précieux, pour les points comme pour le jeu.' },
@@ -55,7 +55,7 @@ const TUTO_TXT = {
       'ne pouvez pas prendre votre coin normalement, vous avez le droit de mettre ces deux dames sur le vôtre : ' +
       "c'est la <b>prise par puissance</b>." },
     'jans-adverses': { t: "Les jans de l'adversaire", a: 'marche', x:
-      "Tant que l'adversaire peut encore remplir son grand jan (en haut à droite) ou son petit jan (en haut à gauche), " +
+      "Tant que l'adversaire peut encore remplir son grand jan (en haut à {D}) ou son petit jan (en haut à {G}), " +
       "c'est-à-dire mettre deux dames sur chacune de leurs flèches, vous ne pouvez pas y poser de dame. Une dame qui " +
       "joue les deux dés tout d'une peut cependant passer par une de leurs flèches vides, sans s'y arrêter. Ces flèches " +
       "s'ouvrent dès qu'il ne lui reste plus assez de dames en arrière pour les remplir." },
@@ -69,7 +69,7 @@ const TUTO_TXT = {
       'quines, sonnez). Contrairement au backgammon, un doublet ne se joue que deux fois, et non quatre. En revanche, la plupart des jans ' +
       'rapportent plus : 6 points au lieu de 4, 4 au lieu de 2.' },
     'sortir': { t: 'Sortir ses dames', a: 'marche', x:
-      'Vos dames sortent quand elles sont toutes dans le jan de retour (en haut à gauche), dans le casier à gauche du tablier. ' +
+      'Vos dames sortent quand elles sont toutes dans le jan de retour (en haut à {G}), dans le casier à {G} du tablier. ' +
       'Une dame sort par le nombre exact, ou par un nombre plus grand si c\'est la plus éloignée. Le premier qui sort ' +
       'toutes ses dames marque 4 points (6 par doublet), puis une nouvelle relevée commence.' },
     'battre': { t: 'Battre une dame', a: 'jans',
@@ -137,7 +137,7 @@ const TUTO_TXT = {
       "deux dames seules de l'adversaire : l'adversaire marque 2 points (4 par doublet) par manière." },
     'marque': { t: 'La marque', a: 'trous', x:
       "Les points se comptent avec les <b>jetons</b>, au milieu du tablier : le vôtre en bas, celui de l'ordinateur en haut. " +
-      'Ils avancent de 2 en 2 vers la droite. À 12 points, le joueur marque un <b>trou</b> : son <b>fichet</b> avance d\'un trou ' +
+      'Ils avancent de 2 en 2 vers la {D}. À 12 points, le joueur marque un <b>trou</b> : son <b>fichet</b> avance d\'un trou ' +
       'sur sa bande (la vôtre en bas) et son jeton repart du début.' },
     'trou': { t: 'Le trou et la bredouille', a: 'trous',
       c: o => (o.vous ? 'Vous marquez un trou.' : "L'ordinateur marque un trou."), x:
@@ -148,12 +148,12 @@ const TUTO_TXT = {
     'pavillon': { t: 'Le pavillon', a: 'trous', x:
       'Le <b>pavillon</b>, petit drapeau, rappelle la <b>grande bredouille</b> : qui marque ses 12 trous d\'affilée, ' +
       "sans que l'adversaire en marque un seul depuis son premier, gagne une partie double. Le pavillon reste au milieu " +
-      "de la bande de gauche tant qu'un seul joueur a des trous. Quand l'adversaire en marque un à son tour, le pavillon " +
+      "de la bande de {G} tant qu'un seul joueur a des trous. Quand l'adversaire en marque un à son tour, le pavillon " +
       "passe à son trou de départ : c'est lui, désormais, qui fait ses trous d'affilée. Si le premier joueur marque de " +
       "nouveau, plus personne ne les fait d'affilée et le pavillon reprend sa place au milieu : les deux fichets en route " +
       "disent que la grande bredouille n'est plus possible." },
     'pavillon-ecrire': { t: 'Le pavillon', a: 'ecrire', x:
-      'Le <b>pavillon</b>, petit drapeau, montre qui fait ses trous d\'affilée. Il reste au milieu de la bande de gauche ' +
+      'Le <b>pavillon</b>, petit drapeau, montre qui fait ses trous d\'affilée. Il reste au milieu de la bande de {G} ' +
       "tant qu'un seul joueur a des trous. Quand l'adversaire en marque un à son tour, le pavillon passe à son trou de " +
       "départ : c'est lui, désormais, qui fait ses trous d'affilée. Si le premier joueur marque de nouveau, plus personne " +
       "ne les fait d'affilée et le pavillon reprend sa place au milieu. Qui gagne le marqué avec ses trous d'affilée voit ses points " +
@@ -217,17 +217,17 @@ const TUTO_TXT = {
       'The computer marks its own points too and can get them wrong: it is up to you to put it à l\'école. ' +
       'During the tutorial, the explanations still show the points of the roll.' + ecolesConseil(o) },
     'deplacement': { t: 'Moving the dames', a: 'marche', x:
-      'Your 15 dames start from your <b>talon</b>, at the bottom left. They move right along the bottom of the tablier, ' +
-      'come back along the top and bear off on the left. Each die moves a dame that many flèches, and the same dame ' +
+      'Your 15 dames start from your <b>talon</b>, at the bottom {L}. They move {R} along the bottom of the tablier, ' +
+      'come back along the top and bear off on the {L}. Each die moves a dame that many flèches, and the same dame ' +
       'can play both dice one after the other (<b>tout d\'une</b>). Click a dame, then the flèche it goes to; ' +
       'you must play both dice when you can.<br>Not every flèche is open to you: why will be explained as the game goes on. ' +
-      'Only one is closed to you for good: the <b>opponent\'s coin</b>, at the top right, just opposite your own coin. ' +
+      'Only one is closed to you for good: the <b>opponent\'s coin</b>, at the top {R}, just opposite your own coin. ' +
       'You can never stop on it; when it is empty, a dame playing tout d\'une may only pass through it.' },
     'fleche-tenue': { t: 'Flèche held', a: 'marche', x:
       'Unlike in backgammon, a flèche with an opponent\'s dame on it, even a single one, is closed to you: you cannot ' +
       'stop there, and dames are never captured. A single dame can be <b>hit</b> (battue), but only for points: it does not move.' },
     'coin-repos': { t: 'The coin de repos', a: 'marche', x:
-      'Your <b>coin de repos</b> is the last flèche at the bottom right. It can only be taken by two dames at once, ' +
+      'Your <b>coin de repos</b> is the last flèche at the bottom {R}. It can only be taken by two dames at once, ' +
       'in the same move, and a single dame may never be left there: the last two leave it together. ' +
       "A single dame may only pass through it, playing tout d'une. " +
       'Holding your coin is valuable, for points as well as for play.' },
@@ -235,7 +235,7 @@ const TUTO_TXT = {
       'Your coin and the opponent\'s are empty, and your dice would bring two dames onto the opponent\'s coin. Since you ' +
       'cannot take your own coin normally, you may put those two dames on yours instead: this is the <b>prise par puissance</b>.' },
     'jans-adverses': { t: 'The opponent\'s jans', a: 'marche', x:
-      'As long as the opponent can still fill their grand jan (top right) or their petit jan (top left), that is, put two ' +
+      'As long as the opponent can still fill their grand jan (top {R}) or their petit jan (top {L}), that is, put two ' +
       'dames on each of their flèches, you cannot put a dame there. A dame playing both dice tout d\'une may still pass ' +
       'through one of their empty flèches, without stopping there. These flèches open up as soon as they no longer have ' +
       'enough dames behind to fill them.' },
@@ -249,7 +249,7 @@ const TUTO_TXT = {
       'quines, sonnez). Unlike in backgammon, a doublet is played only twice, not four times. On the other hand, most jans score ' +
       'more: 6 points instead of 4, 4 instead of 2.' },
     'sortir': { t: 'Bearing off', a: 'marche', x:
-      'Your dames bear off once they are all in the jan de retour (top left), into the tray to the left of the tablier. ' +
+      'Your dames bear off once they are all in the jan de retour (top {L}), into the tray to the {L} of the tablier. ' +
       'A dame bears off by the exact number, or by a higher number if it is the farthest one. The first to bear off ' +
       'all their dames scores 4 points (6 for a doublet), then a new relevée begins.' },
     'battre': { t: 'Hitting a dame', a: 'jans',
@@ -316,7 +316,7 @@ const TUTO_TXT = {
       'single dames of the opponent: the opponent scores 2 points (4 for a doublet) for each way.' },
     'marque': { t: 'Keeping the score', a: 'trous', x:
       'Points are counted with the <b>jetons</b>, in the middle of the tablier: yours at the bottom, the computer\'s at the top. ' +
-      'They move right 2 points at a time. At 12 points, the player marks a <b>trou</b>: their <b>fichet</b> moves one hole ' +
+      'They move {R} 2 points at a time. At 12 points, the player marks a <b>trou</b>: their <b>fichet</b> moves one hole ' +
       'along their rail (yours at the bottom) and their jeton starts again from the beginning.' },
     'trou': { t: 'The trou and the bredouille', a: 'trous',
       c: o => (o.vous ? 'You mark a trou.' : 'The computer marks a trou.'), x:
@@ -327,12 +327,12 @@ const TUTO_TXT = {
     'pavillon': { t: 'The pavillon', a: 'trous', x:
       'The <b>pavillon</b>, a small flag, is a reminder of the <b>grande bredouille</b>: ' +
       'whoever marks 12 trous in a row, the opponent marking none since their first, wins a double game. The pavillon ' +
-      'stays in the middle of the left rail as long as only one player has trous. When the opponent marks one in turn, ' +
+      'stays in the middle of the {L} rail as long as only one player has trous. When the opponent marks one in turn, ' +
       'the pavillon moves to their starting hole: they are now the one making their trous in a row. If the first player ' +
       'marks again, nobody has their trous in a row any more and the pavillon goes back to the middle: the two fichets ' +
       'on their way show that the grande bredouille is no longer possible.' },
     'pavillon-ecrire': { t: 'The pavillon', a: 'ecrire', x:
-      'The <b>pavillon</b>, a small flag, shows who is making their trous in a row. It stays in the middle of the left rail ' +
+      'The <b>pavillon</b>, a small flag, shows who is making their trous in a row. It stays in the middle of the {L} rail ' +
       'as long as only one player has trous. When the opponent marks one in turn, the pavillon moves to their starting ' +
       'hole: they are now the one making their trous in a row. If the first player marks again, nobody makes them in a ' +
       'row any more and the pavillon goes back to the middle. Whoever wins the marqué with their trous in a row sees their ' +
@@ -483,7 +483,7 @@ function tutoPopup(n, next) {
   const ctx = val(T.c);
   $('tuto-ctx').textContent = ctx;
   $('tuto-ctx').hidden = !ctx;
-  $('tuto-text').innerHTML = val(T.x);
+  $('tuto-text').innerHTML = tutoCotes(val(T.x));
   $('btn-tuto-aide').hidden = !T.a;
   $('btn-tuto-aide').onclick = () => tutoAide(T.a);
   const close = vu => {
@@ -496,6 +496,12 @@ function tutoPopup(n, next) {
   TUTO.ouverte = Date.now();
   $('tuto').classList.remove('hidden');
   $('btn-tuto-compris').focus();
+}
+/* Côtés du tablier dans les textes : {G} / {D} (gauche, droite), {L} / {R} (left, right), échangés
+   quand le talon est à droite (tablier vu en miroir). */
+const TUTO_COTES = { G: 'gauche', D: 'droite', L: 'left', R: 'right' }, TUTO_MIROIR = { G: 'D', D: 'G', L: 'R', R: 'L' };
+function tutoCotes(html) {
+  return html.replace(/\{([GDLR])\}/g, (m, k) => TUTO_COTES[G.talonDroite ? TUTO_MIROIR[k] : k]);
 }
 /* « En savoir plus » : l'aide, ouverte sur la section des règles */
 function tutoAide(sec) {

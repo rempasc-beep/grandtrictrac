@@ -11,7 +11,8 @@
    bulle = [message, points] de la bulle d'école à fermer par OK, pause = [message, trous, ecole] de la pause des écoles), swap (le joueur, en bas,
    a choisi les dames vertes : couleurs des deux camps échangées), trous ([Blanc, Vert] trous marqués)
    premier (joueur qui a marqué le premier trou : place du pavillon), ecrire (marqué d'une partie à écrire :
-   trous sans limite), points ([Blanc, Vert] points des jetons) et affilee ([Blanc, Vert] trous faits d'affilée, pour le pavillon). */
+   trous sans limite), points ([Blanc, Vert] points des jetons), affilee ([Blanc, Vert] trous faits d'affilée, pour le pavillon)
+   et droite (talon à droite : tablier vu en miroir). */
 const SCENES = {
   /* dames battues */
   'battre-simple': { t: 'Dame battue par un dé (Blanc, 3-4)', me: 0, d: [3, 4], w: { 7: 1, 6: 1 }, k: { 10: 1 } },
@@ -120,6 +121,20 @@ const SCENES = {
         { kind: 'jeton', c: 1, from: 4, to: 8 }, { kind: 'fichet', c: 1, from: 2, to: 3 }, { kind: 'jeton', c: 0, from: 6, to: 2 }] } },
   'joueur-vert-fichet': { t: 'Joueur en vert : son fichet, en bas, sélectionné', me: 0, d: [4, 2], w: { 1: 10, 3: 2, 5: 1, 9: 2 }, k: { 10: 1, 12: 1 }, swap: true,
     ecole: { mode: 'joueur', phase: 'mark', points: [10, 2], trous: [3, 5], pick: { kind: 'fichet', c: 0 } } },
+  /* talon à droite : tablier vu en miroir, textes à l'endroit */
+  'droite-tout-d-une': { t: "Talon à droite : battue tout d'une, repos sur ses dames (Blanc, 3-4)", me: 0, d: [3, 4], w: { 3: 1, 6: 2 }, k: { 10: 1 }, droite: true },
+  'droite-deux-tables': { t: 'Talon à droite : jan de deux tables (Blanc, 6-4)', me: 0, d: [6, 4], w: { 1: 13, 6: 1, 9: 1 }, k: {}, droite: true },
+  'droite-sortie': { t: 'Talon à droite : sortie, casier à droite (Blanc, 3-2)', me: 0, d: [3, 2], w: { 23: 1 }, k: { 2: 15 }, off: [14, 0], droite: true },
+  'droite-fantomes': { t: "Talon à droite : fantômes du coup de Vert (5-3)", me: 1, d: [5, 3], w: { 1: 12, 4: 1, 7: 2 }, k: { 9: 1, 11: 2, 5: 1 }, droite: true,
+    ecole: { mode: 'tous', phase: 'aimark', points: [2, 8], trous: [1, 3],
+      trails: [{ kind: 'dame', c: 1, from: 14, to: 9 }, { kind: 'dame', c: 1, from: 14, to: 11 }, { kind: 'dame', c: 1, from: 8, to: 5 },
+        { kind: 'jeton', c: 1, from: 4, to: 8 }, { kind: 'fichet', c: 1, from: 2, to: 3 }, { kind: 'jeton', c: 0, from: 6, to: 2 }] } },
+  'droite-fichet-depart': { t: 'Talon à droite : fichet de Blanc sélectionné au trou de départ', me: 0, d: [6, 6], w: { 1: 10, 3: 2, 5: 1, 9: 2 }, k: { 10: 1, 12: 1 }, droite: true,
+    ecole: { mode: 'joueur', phase: 'mark', points: [10, 2], trous: [0, 0], pick: { kind: 'fichet', c: 0 } } },
+  'droite-boutons': { t: 'Talon à droite : coup joué, Annuler, École, Fin du coup, Points réels', me: 0, d: [4, 2], w: { 1: 10, 3: 2, 5: 1, 9: 2 }, k: { 10: 1, 12: 1 }, droite: true,
+    ecole: { mode: 'tous', phase: 'after', points: [6, 2], trous: [2, 1], prefix: true } },
+  'droite-ecrire': { t: "Talon à droite, partie à écrire : 7 trous d'affilée (pavillon), bredouille", me: 0, d: [3, 4], w: { 7: 1, 6: 1 }, k: { 10: 1 },
+    trous: [7, 3], points: [4, 6], premier: 1, ecrire: true, affilee: [true, false], droite: true },
 };
 /* Scène d'école : état de la marque, phase, sélection et fantômes donnés par la scène. */
 function showEcoleScene(S, s) {
@@ -158,6 +173,7 @@ function showScene(name) {
   const S = SCENES[name], s = newState(S.opts || {});
   G.opts = s.opts; G.st = s;
   G.swap = !!S.swap;
+  G.talonDroite = !!S.droite;
   const w = s.b[0], k = s.b[1];
   w.fill(0); k.fill(0);
   s.off = (S.off || [0, 0]).slice();
