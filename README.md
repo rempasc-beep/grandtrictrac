@@ -32,6 +32,7 @@ Aucune dépendance ni compilation : ouvrez `index.html` dans un navigateur.
 - `js/rules.js` : règles (coups possibles, points marqués)
 - `js/ai.js` : l'ordinateur
 - `js/ia2.js` : nouvelle IA du niveau fort, en construction (pas encore branchée sur le jeu ; `node tools/ia2-exemples.js` en donne des exemples chiffrés, `node tools/match.js 100 nouvelle ancienne:2` la fait jouer contre l'ancienne)
+- `IA-CONSTRUCTION.md` : principe et philosophie de construction de la nouvelle IA ; `IA-AMELIORATIONS.md` : pistes d'amélioration envisagées
 - `js/ecoles.js` : écoles (marque à la main, erreurs de l'ordinateur)
 - `js/ecrire.js` : partie à écrire (points d'un marqué, paiement de fin de partie)
 - `js/tuto.js` : tutoriel (textes des popups en français et en anglais, déclencheurs)
