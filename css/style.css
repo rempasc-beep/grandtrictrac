@@ -106,9 +106,10 @@ main { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr; gri
 .levels { display: flex; flex-direction: column; gap: 10px; }
 /* choix de la couleur des dames du joueur (il joue toujours en bas) */
 .colors { display: flex; justify-content: center; gap: 10px; margin: 0 0 18px; }
-.mode-btn, .marques-btn { padding: 8px 18px; font-size: 1.05rem; letter-spacing: 1px; background: none; color: #c9b88f; border: 1px solid #3a2e24; border-radius: 6px; }
-.mode-btn:hover:not(:disabled), .mode-btn:focus-visible, .marques-btn:hover:not(:disabled), .marques-btn:focus-visible { background: #241a13; color: #efe5cc; outline: none; }
-.mode-btn[aria-pressed="true"], .marques-btn[aria-pressed="true"] { border-color: #efe5cc; color: #efe5cc; background: #241a13; }
+.mode-btn, .marques-btn, .talon-btn { padding: 8px 18px; font-size: 1.05rem; letter-spacing: 1px; background: none; color: #c9b88f; border: 1px solid #3a2e24; border-radius: 6px; }
+.mode-btn:hover:not(:disabled), .mode-btn:focus-visible, .marques-btn:hover:not(:disabled), .marques-btn:focus-visible,
+.talon-btn:hover:not(:disabled), .talon-btn:focus-visible { background: #241a13; color: #efe5cc; outline: none; }
+.mode-btn[aria-pressed="true"], .marques-btn[aria-pressed="true"], .talon-btn[aria-pressed="true"] { border-color: #efe5cc; color: #efe5cc; background: #241a13; }
 .marques { display: flex; align-items: center; justify-content: center; gap: 8px; margin: -8px 0 18px; }
 .marques.hidden { display: none; }
 .marques-ask { margin-right: 4px; font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase; color: #9c8a68; }
@@ -389,7 +390,7 @@ main { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr; gri
   .start-btn { margin-top: 12px; min-height: 44px; }
   .finale-title { font-size: 2rem; }
   .marques { margin-top: -4px; margin-bottom: 12px; }
-  .mode-btn { flex: 1; max-width: 180px; padding: 6px 12px; }
+  .mode-btn, .talon-btn { flex: 1; max-width: 180px; padding: 6px 12px; }
   .marque-box { max-height: 100%; overflow-y: auto; }
   .marque-box h2 { font-size: 1.5rem; }
   .fiche-table th, .fiche-table td { padding: 4px 5px; }
