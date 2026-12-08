@@ -82,3 +82,10 @@ Aujourd'hui, le joueur qui fait un trou au jet de l'adversaire est supposé teni
 - **Fin de partie :** à 11 trous, un trou de plus vaut la partie, et la valeur d'un trou devrait en tenir compte.
 - **Partie à écrire :** les trous ne s'y paient pas de la même façon (marqués, consolation, petite et grande bredouille, refaits).
 - **Garde-fou `PRIME_TROU` :** si les matchs montrent que l'IA sacrifie des trous immédiats pour de la position, on ajoutera une prime au trou acquis. Elle traduirait ce que la marque ne voit pas : un trou ne se perd plus, et sur son propre jet il donne le droit de s'en aller.
+
+## 8. Pleins (partie 2)
+
+- **Marche du rang :** quand le petit jan devient impossible, le grand jan passe de la petite valeur de rang à la grosse. Un coup qui gâche un petit jan peu probable pourrait ainsi faire monter le score. Variante continue : poids(grand) = G × (1 − survie du petit) + g × survie du petit.
+- **Quitter le coin :** seule la prise du coin rapporte un bonus ; le quitter ne coûte rien de plus que la case perdue dans le grand jan. Si les matchs montrent que l'IA le quitte trop tôt, on comptera la tenue du coin plutôt que sa prise.
+- **Jan de retour :** sa faisabilité ignore l'adversaire. Une de ses dames qui resterait longtemps sur une flèche de notre jan de retour (son talon, par exemple) rendrait le plein impossible sans que la survie le voie. À revoir si les matchs le montrent.
+- **Sortie :** aucun terme ne guide la sortie des dames ; une fois les dames rentrées dans le jan de retour, seule la partie 1 joue.

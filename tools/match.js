@@ -2,6 +2,7 @@
 /* Matchs sans interface entre IA, pour comparer l'ancienne (js/ai.js) et la nouvelle (js/ia2.js).
    node tools/match.js [parties=100] [joueurA=nouvelle] [joueurB=ancienne:2] [graine=1]
    Joueurs : « ancienne:0 », « ancienne:1 », « ancienne:2 » (niveaux de js/ai.js), « nouvelle ».
+   La nouvelle peut changer des constantes de IA2_K : « nouvelle:POIDS_PLEINS=0.5,C_CASE=3 ».
    Partie en douze trous, sans jans optionnels, chaque IA jouant tour à tour Blanc et Vert.
    Tenir ou s'en aller : décision de l'ancienne IA pour les deux joueurs (la nouvelle n'en a pas encore). */
 Object.assign(globalThis, require('../js/rules.js'));
@@ -20,7 +21,15 @@ Math.random = () => {
 const de = () => 1 + Math.floor(Math.random() * 6);
 
 function joueur(nom) {
-  if (nom === 'nouvelle') return (st, me, d1, d2, moves) => ia2ChooseMove(st, me, d1, d2, moves);
+  if (nom.startsWith('nouvelle')) {
+    const K = Object.assign({}, IA2_K);
+    for (const kv of (nom.split(':')[1] || '').split(',').filter(Boolean)) {
+      const [k, v] = kv.split('=');
+      if (!(k in IA2_K)) throw new Error(`constante inconnue : ${k}`);
+      K[k] = +v;
+    }
+    return (st, me, d1, d2, moves) => ia2ChooseMove(st, me, d1, d2, moves, K);
+  }
   const lvl = +nom.split(':')[1];
   return (st, me, d1, d2, moves) => aiChooseMove(st, me, d1, d2, moves, lvl);
 }
@@ -60,15 +69,17 @@ function partie(joueurs, temps) {
 }
 
 const fa = joueur(A), fb = joueur(B);
-let gagneA = 0, trousA = 0, trousB = 0;
+let gagneA = 0, trousA = 0, trousB = 0, ecart2 = 0;
 const tA = { ms: 0, n: 0 }, tB = { ms: 0, n: 0 };
 for (let i = 0; i < N; i++) {
   const aBlanc = i % 2 === 0;
   const tm = aBlanc ? [tA, tB] : [tB, tA];
   const tr = partie(aBlanc ? [fa, fb] : [fb, fa], tm);
   const a = tr[aBlanc ? 0 : 1], b = tr[aBlanc ? 1 : 0];
-  trousA += a; trousB += b; if (a > b) gagneA++;
+  trousA += a; trousB += b; ecart2 += (a - b) * (a - b); if (a > b) gagneA++;
 }
 const ic = 1.96 * Math.sqrt(0.25 / N) * 100;
 console.log(`${A} contre ${B}, ${N} parties : ${A} en gagne ${gagneA} (${(100 * gagneA / N).toFixed(1)} % ± ${ic.toFixed(1)}), trous ${trousA} contre ${trousB}`);
+const em = (trousA - trousB) / N, et = Math.sqrt(Math.max(0, ecart2 / N - em * em) / N);
+console.log(`écart de trous par partie : ${em.toFixed(2)} ± ${(1.96 * et).toFixed(2)}`);
 console.log(`temps moyen par coup : ${A} ${(tA.ms / tA.n).toFixed(1)} ms, ${B} ${(tB.ms / tB.n).toFixed(1)} ms`);
