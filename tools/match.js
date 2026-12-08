@@ -4,7 +4,8 @@
    Joueurs : « ancienne:0 », « ancienne:1 », « ancienne:2 » (niveaux de js/ai.js), « nouvelle ».
    La nouvelle peut changer des constantes de IA2_K : « nouvelle:POIDS_PLEINS=0.5,C_CASE=3 ».
    Partie en douze trous, sans jans optionnels, chaque IA jouant tour à tour Blanc et Vert.
-   Tenir ou s'en aller : décision de l'ancienne IA pour les deux joueurs (la nouvelle n'en a pas encore). */
+   Tenir ou s'en aller : l'ancienne IA garde sa règle (aiTrouDecision) ; la nouvelle prend la sienne
+   (ia2DecisionTrou), ou l'ancienne règle avec « nouvelle:DECISION_TENIR=0 ». */
 Object.assign(globalThis, require('../js/rules.js'));
 Object.assign(globalThis, require('../js/ai.js'));
 Object.assign(globalThis, require('../js/ia2.js'));
@@ -28,10 +29,16 @@ function joueur(nom) {
       if (!(k in IA2_K)) throw new Error(`constante inconnue : ${k}`);
       K[k] = +v;
     }
-    return (st, me, d1, d2, moves) => ia2ChooseMove(st, me, d1, d2, moves, K);
+    return {
+      coup: (st, me, d1, d2, moves) => ia2ChooseMove(st, me, d1, d2, moves, K),
+      trou: (st, me, d1, d2, moves, ev) => K.DECISION_TENIR ? ia2DecisionTrou(st, me, d1, d2, moves, ev, K).choix : aiTrouDecision(st, me, true),
+    };
   }
   const lvl = +nom.split(':')[1];
-  return (st, me, d1, d2, moves) => aiChooseMove(st, me, d1, d2, moves, lvl);
+  return {
+    coup: (st, me, d1, d2, moves) => aiChooseMove(st, me, d1, d2, moves, lvl),
+    trou: (st, me) => aiTrouDecision(st, me, true),
+  };
 }
 
 /* Une partie ; joueurs[c] joue la couleur c. Renvoie les trous [Blanc, Vert] et des statistiques. */
@@ -48,7 +55,11 @@ function partie(joueurs, temps) {
     if (gameOver(st)) break;
     if (st.trouPending[me]) {
       st.trouPending[me] = 0;
-      if (aiTrouDecision(st, me, true) === 'aller') {
+      const t0 = process.hrtime.bigint();
+      const choix = joueurs[me].trou(st, me, d1, d2, moves, ev);
+      temps[me].trouMs += Number(process.hrtime.bigint() - t0) / 1e6; temps[me].trouN++;
+      if (choix === 'aller') {
+        temps[me].aller++;
         st.releve++; st.points = [0, 0]; st.bredouille = [false, false]; resetRelevee(st);
         continue;   // celui qui s'en va commence la relevée
       }
@@ -58,7 +69,7 @@ function partie(joueurs, temps) {
     if (gameOver(st)) break;
     if (moves.length) {
       const t0 = process.hrtime.bigint();
-      const mv = joueurs[me](st, me, d1, d2, moves);
+      const mv = joueurs[me].coup(st, me, d1, d2, moves);
       temps[me].ms += Number(process.hrtime.bigint() - t0) / 1e6; temps[me].n++;
       st.b[me] = Int8Array.from(mv.final); st.off[me] = mv.off;
     }
@@ -70,7 +81,7 @@ function partie(joueurs, temps) {
 
 const fa = joueur(A), fb = joueur(B);
 let gagneA = 0, trousA = 0, trousB = 0, ecart2 = 0;
-const tA = { ms: 0, n: 0 }, tB = { ms: 0, n: 0 };
+const tA = { ms: 0, n: 0, trouMs: 0, trouN: 0, aller: 0 }, tB = { ms: 0, n: 0, trouMs: 0, trouN: 0, aller: 0 };
 for (let i = 0; i < N; i++) {
   const aBlanc = i % 2 === 0;
   const tm = aBlanc ? [tA, tB] : [tB, tA];
@@ -83,3 +94,5 @@ console.log(`${A} contre ${B}, ${N} parties : ${A} en gagne ${gagneA} (${(100 * 
 const em = (trousA - trousB) / N, et = Math.sqrt(Math.max(0, ecart2 / N - em * em) / N);
 console.log(`écart de trous par partie : ${em.toFixed(2)} ± ${(1.96 * et).toFixed(2)}`);
 console.log(`temps moyen par coup : ${A} ${(tA.ms / tA.n).toFixed(1)} ms, ${B} ${(tB.ms / tB.n).toFixed(1)} ms`);
+const dec = t => `${t.aller} départs sur ${t.trouN} décisions, ${(t.trouMs / Math.max(1, t.trouN)).toFixed(0)} ms par décision`;
+console.log(`tenir ou s'en aller : ${A} ${dec(tA)} ; ${B} ${dec(tB)}`);

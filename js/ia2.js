@@ -4,7 +4,7 @@
    L'ancienne IA (js/ai.js) est gardée telle quelle pour comparaison.
 
    Principe : on évalue tous les coups possibles et on garde celui dont le score est le plus haut.
-   Le score se construit par parties ; pour l'instant seule la première est écrite :
+   Le score se construit par parties :
 
    1. Points au jet de l'adversaire. Pour chacun des 21 jets qu'il peut faire après notre coup,
       on compte les points qu'il marquerait et ceux que nous marquerions (à faux, jan qui ne peut,
@@ -23,6 +23,10 @@
       le coup − avant), une case valant C_CASE_FAITE et une demi-case C_DEMI_FAITE.
       Coin de repos : BONUS_COIN quand le coup le prend ; au jet suivant, un coup qui le prend
       ajoute BONUS_COIN_PROCHAIN à sa valeur.
+
+   3. Tenir ou s'en aller (ia2DecisionTrou), après un trou marqué sur notre jet : valeur de la
+      relevée neuve (V_DEPART) contre simulations des deux joueurs jusqu'à la fin de la relevée,
+      en partant de la position après notre coup (voir plus bas).
 
    Toutes les constantes sont dans IA2_K, passé en paramètre partout pour pouvoir les optimiser.
    ============================================================ */
@@ -68,6 +72,25 @@ const IA2_K = {
   BONUS_COIN: 4,
   /* Au jet suivant, un coup qui prend le coin ajoute ce bonus à sa valeur v2. */
   BONUS_COIN_PROCHAIN: 2.5,
+  /* Partie 3, tenir ou s'en aller. Les simulations vont jusqu'à la fin de la relevée (première
+     sortie), sans dépasser ce nombre de tours de chaque joueur. */
+  H_TENIR: 60,
+  /* Simulations par jet de l'adversaire (21 jets) pour estimer la valeur de tenir. */
+  M_TENIR: 20,
+  /* Valeur d'une relevée neuve pour celui qui jette le premier (s'en aller), mesurée par
+     ia2ValeurDepart avec la même politique : à remesurer si elle change
+     (node tools/tenir-exemples.js depart). */
+  V_DEPART: 1.3,
+  /* On tient si V_tenir − V_DEPART dépasse ce seuil. */
+  SEUIL_TENIR: 0,
+  /* 1 : la nouvelle IA décide de tenir ou de s'en aller par ia2DecisionTrou ; 0 : par la règle
+     de l'ancienne IA (aiTrouDecision), pour comparer dans les matchs. */
+  DECISION_TENIR: 1,
+  /* Graine du hasard des simulations. */
+  GRAINE_TENIR: 1,
+  /* Politique rapide des simulations : points d'exposition (espérance des points que
+     l'adversaire marquerait en battant nos dames seules) qui valent une place comblée. */
+  POINTS_PAR_PLACE: 4,
 };
 
 /* Les 21 jets, avec leur probabilité. */
@@ -360,7 +383,216 @@ function ia2ScorePleins(st, me, K = IA2_K, memo = new Map(), m0 = null) {
   return s;
 }
 
+/* ---------- Partie 3 : tenir ou s'en aller ----------
+   Après un trou marqué sur son propre jet, avant que l'adversaire marque ses points du jet et
+   avant de jouer son coup. On compare, dans l'unité du score (un trou vaut 12) :
+   - s'en aller : relevée neuve, points à 0–0, et nous jetons les premiers. Elle vaut la
+     constante V_DEPART, mesurée avec le même moteur (ia2ValeurDepart) ;
+   - tenir : l'adversaire marque ses points du jet (à faux, jan qui ne peut…), nous jouons le
+     coup que choisit ia2ChooseMove, puis on simule quelques tours des deux joueurs
+     (ia2Simuler) jusqu'à la fin de la relevée, le premier jet adverse passant en revue ses 21
+     valeurs.
+   Les simulations marquent les points pour de vrai (rollEvents, addPoints) et les deux joueurs
+   y jouent la politique rapide : les pleins tenus (points de conservation) et le passage au
+   retour (jans adverses fermés, jan qui ne peut, pleins adverses pendant qu'on est bloqué) en
+   ressortent d'eux-mêmes. */
+
+/* Hasard reproductible (mulberry32) : une décision ne dépend que de la position. */
+function ia2Hasard(graine) {
+  let s = graine | 0;
+  return () => {
+    s = s + 0x6D2B79F5 | 0;
+    let t = Math.imul(s ^ s >>> 15, 1 | s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* Portée : pour chaque flèche p, la flèche la plus avancée qu'une dame partie de p peut
+   atteindre dé après dé, sans s'arrêter sur une flèche fermée (blockedFn) ni sur le coin adverse.
+   On ne compte pas la sortie. */
+function ia2Portee(blocked) {
+  const r = new Int8Array(25);
+  for (let p = 24; p >= 1; p--) {
+    r[p] = p;
+    for (let q = p + 1; q <= Math.min(24, p + 6); q++) {
+      if (q !== ADV_COIN && !blocked(q) && r[q] > r[p]) r[p] = r[q];
+    }
+  }
+  return r;
+}
+
+/* Temps de jeu : somme, sur les dames libres (celles qui ne sont pas l'une des deux dames
+   d'une flèche d'un jan plein), des flèches qu'elles peuvent encore parcourir (ia2Portee). */
+function ia2Temps(m, portee) {
+  const pleins = [1, 7, 19].filter(lo => isPlein(m, IA2_NOM_JAN[lo]));
+  let t = 0;
+  for (let p = 1; p <= 24; p++) {
+    if (!m[p]) continue;
+    const libres = pleins.some(lo => p >= lo && p < lo + 6) ? m[p] - 2 : m[p];
+    t += libres * (portee[p] - p);
+  }
+  return t;
+}
+
+/* Danger : pour chaque flèche t de me, les points qu'une dame seule de me posée en t donnerait
+   en espérance à l'adversaire à son prochain jet, battue par puissance (chaque manière compte,
+   comme dans rollEvents ; le passage tout d'une n'est pas vérifié). */
+function ia2Danger(st, me) {
+  const th = st.b[1 - me], dg = new Float64Array(25);
+  for (let t = 1; t <= 24; t++) {
+    const u = 25 - t;   // la flèche t dans la numérotation de l'adversaire
+    if (u === ADV_COIN) continue;
+    const a = q => (q >= 1 && th[q] > 0 ? 1 : 0);
+    let s = 0;
+    for (const [d1, d2, p] of IA2_JETS) {
+      const dbl = d1 === d2;
+      const voies = (dbl ? a(u - d1) : a(u - d1) + a(u - d2)) + a(u - d1 - d2);
+      if (voies) s += p * voies * (u <= 6 || u >= 19 ? (dbl ? 6 : 4) : (dbl ? 4 : 2));
+    }
+    dg[t] = s;
+  }
+  return dg;
+}
+
+/* Politique rapide des simulations, la même pour les deux joueurs. Sortir, faire ses pleins et
+   les garder sont imposés par la règle (genMoves). Parmi les coups légaux, on garde le premier
+   selon, dans l'ordre :
+   1. le premier jan à remplir (petit, grand puis retour) est plein, ou reste faisable
+      (ia2CleSurvie) ;
+   2. ses places comblées (ia2CleSurvie), moins l'exposition divisée par POINTS_PAR_PLACE :
+      l'exposition est la somme du danger (ia2Danger) des flèches où le coup laisse une dame seule ;
+   3. la suite de la clé de survie ;
+   4. le temps de jeu : le plus grand tant qu'il reste un plein à garder ou un jan à remplir,
+      le plus petit sinon (on avance alors vers la sortie). */
+function ia2PolitiqueRapide(st, me, moves, K = IA2_K) {
+  if (moves.length === 1) return moves[0];
+  const m0 = st.b[me];
+  let lo1 = 0, plein = false;
+  for (const lo of [1, 7, 19]) {
+    if (isPlein(m0, IA2_NOM_JAN[lo])) plein = true;
+    else if (!lo1 && canStillFill(m0, lo)) lo1 = lo;
+  }
+  const garder = plein || lo1 > 0;
+  const portee = ia2Portee(blockedFn(st, me));
+  const danger = ia2Danger(st, me);
+  let best = null, bk = null;
+  for (const mv of moves) {
+    const k = lo1 ? ia2CleSurvie(m0, mv.final, lo1) : [];
+    while (k.length < 7) k.push(0);
+    let expo = 0;
+    for (let t = 1; t <= 24; t++) if (mv.final[t] === 1) expo += danger[t];
+    k[2] -= expo / K.POINTS_PAR_PLACE;
+    const t = ia2Temps(mv.final, portee);
+    k.push(garder ? t : -t);
+    if (!bk || ia2CleSup(k, bk)) { best = mv; bk = k; }
+  }
+  return best;
+}
+
+/* Genre d'un événement pour le diagnostic : pleins (faits et conservés), jan qui ne peut,
+   autres (battages, coin, jans de début…). */
+function ia2Genre(e) {
+  return e.kind === 'plein' || e.kind === 'conserve' ? 'pleins' : e.kind === 'nepeut' ? 'nepeut' : 'autres';
+}
+
+/* Une simulation depuis st (non modifié), `premier` jetant le premier, jusqu'à la fin de la
+   relevée : la première sortie (au plus H_TENIR tours de chaque joueur). Après elle, les deux
+   branches de la décision se rejoignent, à leurs points près. Les points se marquent comme au
+   jeu (le jeteur d'abord, puis l'autre) ; un joueur qui fait un trou sur son jet tient toujours.
+   d0 : dés imposés du premier jet.
+   Renvoie, pour me : 12 × (nos trous − ses trous, marqués pendant la simulation)
+   + V(nos points) − V(ses points) à la fin.
+   stats (facultatif) : on y ajoute, pondérés par poids, les points de chacun par genre, le trou
+   de l'adversaire à son premier jet, le nombre de ses jets avant l'ouverture de ses jans
+   (grand jan : nos flèches 13 à 18 ; petit jan : 19 à 24 ; s'ils restent fermés, jusqu'à la
+   fin de la simulation) et le nombre de tours simulés. */
+function ia2Simuler(st0, me, premier, K = IA2_K, hasard = Math.random, d0 = null, stats = null, poids = 1) {
+  const st = cloneState(st0), opp = 1 - me;
+  st.trouPending = [0, 0];
+  const t0 = st.trous.slice();
+  const de = () => 1 + Math.floor(hasard() * 6);
+  let c = premier, jetsAdv = 0;
+  const ouv = { grand: -1, petit: -1 };
+  const noteOuverture = () => {
+    if (ouv.grand < 0 && !canStillFill(st.b[opp], 7)) ouv.grand = jetsAdv;
+    if (ouv.petit < 0 && !canStillFill(st.b[opp], 1)) ouv.petit = jetsAdv;
+  };
+  if (stats) noteOuverture();
+  for (let demi = 0; demi < 2 * K.H_TENIR; demi++) {
+    const [d1, d2] = demi === 0 && d0 ? d0 : [de(), de()];
+    const o = 1 - c;
+    const moves = genMoves(st, c, d1, d2);
+    const ev = rollEvents(st, c, d1, d2, moves);
+    noteLance(st, c, d1, d2);
+    const trousAdv = st.trous[opp];
+    for (const e of ev) if (e.who === c) addPoints(st, c, e.pts);
+    for (const e of ev) if (e.who !== c) addPoints(st, e.who, e.pts);
+    st.trouPending = [0, 0];
+    if (stats) {
+      for (const e of ev) stats.points[e.who === me ? 0 : 1][ia2Genre(e)] += poids * e.pts;
+      if (demi === 0 && c === opp && st.trous[opp] > trousAdv) stats.trouAdvPremier += poids;
+    }
+    if (moves.length) {
+      const mv = ia2PolitiqueRapide(st, c, moves, K);
+      st.b[c] = Int8Array.from(mv.final); st.off[c] = mv.off;
+    }
+    if (c === opp) jetsAdv++;
+    if (stats) noteOuverture();
+    if (st.off[c] === 15) break;
+    c = o;
+  }
+  if (stats) {
+    stats.ouvGrand += poids * (ouv.grand < 0 ? jetsAdv : ouv.grand);
+    stats.ouvPetit += poids * (ouv.petit < 0 ? jetsAdv : ouv.petit);
+    stats.jets += poids * jetsAdv;
+  }
+  return 12 * ((st.trous[me] - t0[me]) - (st.trous[opp] - t0[opp]))
+    + ia2ValeurPoints(st.points[me], K) - ia2ValeurPoints(st.points[opp], K);
+}
+
+/* Valeur d'une relevée neuve pour celui qui jette le premier, avec le même moteur : moyenne de
+   n simulations depuis le talon, points à 0–0. Sert à régler V_DEPART. */
+function ia2ValeurDepart(K = IA2_K, n = 5000, graine = 7) {
+  const st = newState();
+  const hasard = ia2Hasard(graine);
+  let s = 0;
+  for (let i = 0; i < n; i++) s += ia2Simuler(st, 0, 0, K, hasard);
+  return s / n;
+}
+
+function ia2StatsVides() {
+  return { points: [{ pleins: 0, nepeut: 0, autres: 0 }, { pleins: 0, nepeut: 0, autres: 0 }], trouAdvPremier: 0, ouvGrand: 0, ouvPetit: 0, jets: 0 };
+}
+
+/* Tenir ou s'en aller. st : l'état après que nous (me) avons marqué nos points du jet d1,d2
+   (le trou est fait) ; ev : les événements du jet (rollEvents) ; moves : nos coups légaux.
+   Renvoie { choix: 'tenir' | 'aller', delta = V_tenir − V_DEPART, vTenir, coup, stats }. */
+function ia2DecisionTrou(st, me, d1, d2, moves, ev, K = IA2_K) {
+  const opp = 1 - me;
+  const sT = cloneState(st);
+  sT.trouPending = [0, 0];
+  for (const e of ev) if (e.who !== me) addPoints(sT, e.who, e.pts);
+  sT.trouPending = [0, 0];
+  let premier = opp, coup = null;
+  if (moves.length) {
+    coup = ia2ChooseMove(sT, me, d1, d2, moves, K);
+    sT.b[me] = Int8Array.from(coup.final); sT.off[me] = coup.off;
+    /* sortie : la position repart du talon et nous rejetons */
+    if (coup.off === 15) { resetRelevee(sT); premier = me; }
+  }
+  const hasard = ia2Hasard(K.GRAINE_TENIR);
+  const stats = ia2StatsVides();
+  let v = 0;
+  for (const [a, b, p] of IA2_JETS) {
+    for (let i = 0; i < K.M_TENIR; i++) v += p / K.M_TENIR * ia2Simuler(sT, me, premier, K, hasard, [a, b], stats, p / K.M_TENIR);
+  }
+  const delta = v - K.V_DEPART;
+  return { choix: delta > K.SEUIL_TENIR ? 'tenir' : 'aller', delta, vTenir: v, coup, apres: sT, stats };
+}
+
 if (typeof module !== 'undefined') {
   module.exports = { IA2_K, IA2_JETS, ia2ValeurPoints, pointImportance, ia2BilanJet, ia2ScoreJetsAdverses, ia2ScoreCoup, ia2ChooseMove,
-    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2CaseFaite, ia2ValeurCases, ia2ScorePleins };
+    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2CaseFaite, ia2ValeurCases, ia2ScorePleins,
+    ia2Hasard, ia2Portee, ia2Temps, ia2Danger, ia2PolitiqueRapide, ia2Simuler, ia2ValeurDepart, ia2StatsVides, ia2DecisionTrou };
 }
