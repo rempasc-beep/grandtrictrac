@@ -5,7 +5,8 @@
    La nouvelle peut changer des constantes de IA2_K : « nouvelle:POIDS_PLEINS=0.5,C_CASE=3 ».
    Partie en douze trous, sans jans optionnels, chaque IA jouant tour à tour Blanc et Vert.
    Tenir ou s'en aller : l'ancienne IA garde sa règle (aiTrouDecision) ; la nouvelle prend la sienne
-   (ia2DecisionTrou), ou l'ancienne règle avec « nouvelle:DECISION_TENIR=0 ». */
+   (ia2DecisionTrou), ou l'ancienne règle avec « nouvelle:DECISION_TENIR=0 ». « ancienne:2+tenir » :
+   l'ancienne IA avec la décision de la nouvelle. */
 Object.assign(globalThis, require('../js/rules.js'));
 Object.assign(globalThis, require('../js/ai.js'));
 Object.assign(globalThis, require('../js/ia2.js'));
@@ -34,10 +35,11 @@ function joueur(nom) {
       trou: (st, me, d1, d2, moves, ev) => K.DECISION_TENIR ? ia2DecisionTrou(st, me, d1, d2, moves, ev, K).choix : aiTrouDecision(st, me, true),
     };
   }
-  const lvl = +nom.split(':')[1];
+  const lvl = +nom.split(':')[1].split('+')[0];
+  const tenir = nom.endsWith('+tenir');
   return {
     coup: (st, me, d1, d2, moves) => aiChooseMove(st, me, d1, d2, moves, lvl),
-    trou: (st, me) => aiTrouDecision(st, me, true),
+    trou: (st, me, d1, d2, moves, ev) => tenir ? ia2DecisionTrou(st, me, d1, d2, moves, ev).choix : aiTrouDecision(st, me, true),
   };
 }
 

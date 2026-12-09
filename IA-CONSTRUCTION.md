@@ -209,8 +209,14 @@ Pour isoler l'effet de la décision, on a fait jouer la nouvelle IA contre elle-
 |---|---|---|---|
 | Nouvelle décision contre ancienne règle (même IA) | 66 % ± 11 | +1,9 ± 1,6 | 36 % des décisions, contre 18 % |
 | Nouvelle IA contre ancienne IA, niveau 2 | 67 % ± 13 | +3,0 ± 2,0 | 24 % des décisions |
+| Ancienne IA, niveau 2, avec la nouvelle décision contre elle-même avec sa règle (`ancienne:2+tenir`) | 56 % ± 11 | +1,9 ± 1,8 | 35 % des décisions, contre 17 % |
 
 La nouvelle décision gagne nettement, au-delà de la marge d'erreur. Elle s'en va deux fois plus souvent que l'ancienne règle. Contre l'ancienne IA, l'écart passe de +2,0 ± 2,0 (partie 2, tableau plus haut) à +3,0 ± 2,0. Une décision prend environ 0,85 s.
+
+**Lire les écarts de trous plutôt que les pourcentages.**
+- **Les gains de trous s'additionnent à peu près.** La nouvelle décision rapporte le même écart de trous aux deux IA, +1,9. Ajoutée aux +2,0 du choix des coups, elle devrait donner environ +3,9 contre l'ancienne IA. On mesure +3,0 ± 2,0, ce qui est compatible.
+- **Les pourcentages de parties gagnées, eux, ne s'additionnent pas.** L'écart de trous d'une partie varie d'environ ± 7,5 (écart type). Un avantage de +2 trous fait donc gagner environ 60 % des parties, +3 environ 65 %, et +4 seulement environ 70 %.
+- **Ils sont aussi plus bruités.** Les 66 % du match de la nouvelle IA contre elle-même étaient sans doute favorables : avec le même écart de +1,9 trou, l'ancienne IA n'en gagne que 56 %.
 
 | Constante | Valeur |
 |---|---|
