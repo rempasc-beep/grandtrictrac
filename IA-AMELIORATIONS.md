@@ -74,7 +74,11 @@ Raffinements possibles de cette répartition :
 
 ## 6. Tenir ou s'en aller
 
-Aujourd'hui, le joueur qui fait un trou au jet de l'adversaire est supposé tenir : ses points de reste comptent toujours. Il faudra estimer s'il s'en irait, ce qui dépend de la position. Ses points de reste ne compteraient alors pas, sauf au-delà de douze, où d'autres trous sont marqués.
+- **Dans la partie 1 :** le joueur qui fait un trou au jet de l'adversaire y est supposé tenir, et ses points de reste comptent toujours. La décision de la partie 3 est trop chère pour chaque coup candidat × 21 jets. Une version bon marché pourrait s'appuyer sur les indicateurs de `tools/tenir-exemples.js` : l'avance, les jets avant l'ouverture des jans adverses, le temps de jeu.
+- **Référence lente :** sur les scènes types, jouer les deux choix jusqu'à la fin de la relevée avec la vraie nouvelle IA, des centaines de fois. On mesurerait ainsi le biais de la politique rapide, comme pour la survie gloutonne.
+- **Bruit :** `V_tenir` est estimé à environ ± 3,4. On pourrait doubler `M_TENIR` pour les seules décisions serrées (|Δ| < 6, par exemple).
+- **Départs dans la simulation :** un joueur simulé qui fait un trou y tient toujours. S'en aller lui permettrait d'échapper à une enfilade, ce qui la rend moins grave qu'estimé.
+- **Fin de partie et partie à écrire :** à 11 trous, un trou de plus vaut la partie. Pour la partie à écrire, la couche `aiTrouDecisionEcrire` peut rester au-dessus de la nouvelle décision.
 
 ## 7. Autres nuances
 

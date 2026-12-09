@@ -130,11 +130,107 @@ Pour savoir si la partie 1 sous-estime les points loin du trou, on a fait varier
 
 Aucune forme ne fait mieux que l'actuelle, dans la marge d'erreur : rien ne montre que la partie 1 est mal réglée. Le faible poids de la partie 1 par rapport à la partie 2 vient surtout de ce que les constantes de la partie 2 ont été choisies sans unité.
 
+## Partie 3 : tenir ou s'en aller
+
+La décision se prend après un trou marqué sur notre propre jet. Nous avons alors marqué nos points du jet, mais l'adversaire n'a pas encore marqué les siens, et nous n'avons pas encore joué (`ia2DecisionTrou`).
+
+- **S'en aller :** les points repartent à 0–0, sans bredouille. On commence une relevée neuve, et nous jetons en premier. Les points de l'adversaire à ce jet (à faux, jan qui ne peut, contre-jans) sont perdus.
+- **Tenir :** nous gardons nos points de reste, en bredouille. L'adversaire marque ses points du jet depuis 0, ce qui nous ôte la bredouille. Nous jouons le coup que choisit `ia2ChooseMove`, puis c'est à lui de jeter.
+
+On tient si `V_tenir − V_DEPART > SEUIL_TENIR`. Les deux valeurs sont dans l'unité du score : un trou vaut 12.
+
+### Les facteurs pris en compte
+
+1. **La marque immédiate :**
+   - nos points de reste ;
+   - les points que l'adversaire ne marque à ce jet que si l'on tient ;
+   - sa chance de faire un trou à son prochain jet, qui effacerait notre reste.
+2. **Les pleins tenus, des deux côtés :** un plein gardé rapporte 4 ou 6 points de conservation par jet. Ces points refont-ils un trou avant que le plein casse ?
+3. **Le passage au retour.** Une fois notre grand jan plein ou passé, nos flèches 13 à 18 restent fermées tant que l'adversaire peut remplir son grand jan, et nos flèches 19 à 24 tant qu'il peut remplir son petit jan (`blockedFn`). C'est le plus fréquent quand nous avons de l'avance. Nos dames s'entassent, le plein casse, et chaque dé que nous ne pouvons pas jouer lui donne 2 points de jan qui ne peut. Pendant ce temps, il remplit ses pleins : c'est l'enfilade.
+
+### Pourquoi une simulation
+
+Ces facteurs ne sont pas indépendants. Sa barrière s'ouvre à mesure qu'il avance, ses pleins se nourrissent de nos jan qui ne peut, et c'est justement notre avance qui nous bloque. On les estime donc ensemble, par une **simulation des deux joueurs jusqu'à la fin de la relevée** (`ia2Simuler`) :
+
+- elle part de la position après notre coup, l'adversaire jetant le premier ;
+- pour chacun de ses 21 premiers jets, on lance `M_TENIR` simulations, si bien que son trou immédiat est compté exactement en espérance ;
+- les points se marquent comme au jeu (`rollEvents`, `addPoints`), le jeteur d'abord ;
+- dans la simulation, un joueur qui fait un trou tient toujours ;
+- valeur finale = 12 × (nos trous − ses trous) + V(nos points) − V(ses points).
+
+La fin de la relevée est l'horizon naturel : après la première sortie, les deux branches de la décision se rejoignent, à leurs points près. Un horizon court se trompe nettement. Dans la scène A ci-dessous, Δ vaut +47 sur 8 tours, quand le coin battu et le plein conservé rapportent encore, puis −59 sur 24 tours, quand l'enfilade est venue.
+
+L'objection faite aux modèles de course (`IA-AMELIORATIONS.md`, §3 et §4) ne vaut pas ici. Ils comptaient l'avenir dans le choix du coup, ce qui faussait ce choix. La décision de tenir porte justement sur l'avenir, et elle se prend à part du choix du coup.
+
+`V_DEPART` est la valeur d'une relevée neuve pour celui qui jette le premier, mesurée avec le même moteur (`node tools/tenir-exemples.js depart`, 50 000 simulations) : environ 1,3 ± 0,3. Il faut la remesurer quand la politique change.
+
+### Politique rapide (`ia2PolitiqueRapide`)
+
+Les deux joueurs jouent la même politique. Sortir, faire ses pleins et les garder sont imposés par la règle (`genMoves`). Parmi les coups légaux, on garde le premier selon, dans l'ordre :
+
+1. le premier jan à remplir (petit, grand, puis retour) est plein, ou reste faisable (`ia2CleSurvie`) ;
+2. ses places comblées, moins l'exposition divisée par `POINTS_PAR_PLACE`. L'exposition est la somme du danger (`ia2Danger`) des flèches où le coup laisse une dame seule. Le danger d'une flèche est l'espérance des points que l'adversaire marquerait en y battant une dame seule à son prochain jet, une table calculée une fois par demi-tour ;
+3. la suite de la clé de survie ;
+4. le temps de jeu (`ia2Temps`) : la somme, sur nos dames libres, des flèches qu'elles peuvent encore parcourir sans s'arrêter sur une flèche fermée (`ia2Portee`). On le garde le plus grand tant qu'il reste un plein à garder ou un jan à remplir, et le plus petit ensuite, pour avancer vers la sortie.
+
+Sans l'exposition, les dames simulées laissaient trop de demi-cases à battre. Avec `POINTS_PAR_PLACE` = 4, la politique ressemble à l'ancienne IA (niveau 1) jouant contre elle-même :
+
+| | Points du jeteur par jet | Points de l'autre par jet | Jets par relevée |
+|---|---|---|---|
+| Ancienne IA, niveau 1 | 0,96 | 0,33 | 107 |
+| Politique rapide | 1,04 | 0,17 | 111 |
+
+### Coût et précision
+
+- Une simulation jusqu'à la fin de la relevée coûte environ 3 ms (0,016 ms par demi-tour simulé, politique comprise).
+- Une décision, soit 21 × 20 simulations plus le choix du coup, prend environ 0,75 s en moyenne et 1,4 s au pire. Elle ne se présente qu'une dizaine de fois par partie.
+- Une relevée vaut, d'une simulation à l'autre, environ ± 70 (écart type), soit 6 trous. `V_tenir` est donc estimé à environ ± 3,4, un quart de trou : les décisions serrées restent bruitées.
+
+### Scènes types (`node tools/tenir-exemples.js`)
+
+| Scène | Δ | Nouvelle | Ancienne règle |
+|---|---|---|---|
+| A. Grand jan plein, petit jan passé, 97 flèches d'avance, ses jans fermés | −93 | s'en aller | tenir |
+| A2. Même position, doublet de 6, 8 points de reste | −103 | s'en aller | tenir |
+| B. Petit jan plein en début de relevée, trois dames de réserve au talon | +19 | tenir | tenir |
+| C. Son petit jan est plein, le nôtre est loin | −4 | s'en aller | s'en aller |
+| D. Jan de retour plein, l'adversaire loin derrière | +2 | tenir | tenir |
+| E. Grand jan plein, adversaire au même stade | −3 | s'en aller | tenir |
+
+Dans la scène A, la simulation donne, jusqu'à la fin de la relevée : pour lui, 45 points de jan qui ne peut et 52 de pleins ; pour nous, 20 de pleins. Sa barrière du grand jan ne s'ouvre qu'après 21 de ses jets en moyenne.
+
+Sur 40 décisions tirées de parties de l'ancienne IA, la nouvelle décision s'en va 13 fois et l'ancienne règle 5 fois. Elles ne s'accordent que sur 28 décisions. Presque tous les désaccords sont des départs de la nouvelle avec un grand jan plein, 16 à 23 flèches d'avance, et un grand jan adverse encore faisable pendant 3 à 7 de ses jets.
+
+### Matchs
+
+Pour isoler l'effet de la décision, on a fait jouer la nouvelle IA contre elle-même : 80 parties, en 4 matchs de 20 (graines 11 à 14), `node tools/match.js 20 nouvelle nouvelle:DECISION_TENIR=0 11`. Contre l'ancienne IA au niveau 2, on a joué 60 parties, en 4 matchs de 15 (graines 21 à 24).
+
+| Match | Parties gagnées | Écart de trous par partie | Départs |
+|---|---|---|---|
+| Nouvelle décision contre ancienne règle (même IA) | 66 % ± 11 | +1,9 ± 1,6 | 36 % des décisions, contre 18 % |
+| Nouvelle IA contre ancienne IA, niveau 2 | 67 % ± 13 | +3,0 ± 2,0 | 24 % des décisions |
+| Ancienne IA, niveau 2, avec la nouvelle décision contre elle-même avec sa règle (`ancienne:2+tenir`) | 56 % ± 11 | +1,9 ± 1,8 | 35 % des décisions, contre 17 % |
+
+La nouvelle décision gagne nettement, au-delà de la marge d'erreur. Elle s'en va deux fois plus souvent que l'ancienne règle. Contre l'ancienne IA, l'écart passe de +2,0 ± 2,0 (partie 2, tableau plus haut) à +3,0 ± 2,0. Une décision prend environ 0,85 s.
+
+**Lire les écarts de trous plutôt que les pourcentages.**
+- **Les gains de trous s'additionnent à peu près.** La nouvelle décision rapporte le même écart de trous aux deux IA, +1,9. Ajoutée aux +2,0 du choix des coups, elle devrait donner environ +3,9 contre l'ancienne IA. On mesure +3,0 ± 2,0, ce qui est compatible.
+- **Les pourcentages de parties gagnées, eux, ne s'additionnent pas.** L'écart de trous d'une partie varie d'environ ± 7,5 (écart type). Un avantage de +2 trous fait donc gagner environ 60 % des parties, +3 environ 65 %, et +4 seulement environ 70 %.
+- **Ils sont aussi plus bruités.** Les 66 % du match de la nouvelle IA contre elle-même étaient sans doute favorables : avec le même écart de +1,9 trou, l'ancienne IA n'en gagne que 56 %.
+
+| Constante | Valeur |
+|---|---|
+| `H_TENIR` (tours au plus de chaque joueur) | 60 |
+| `M_TENIR` (simulations par premier jet adverse) | 20 |
+| `V_DEPART` | 1,3 |
+| `SEUIL_TENIR` | 0 |
+| `POINTS_PAR_PLACE` | 4 |
+| `DECISION_TENIR` (0 : ancienne règle, pour comparer) | 1 |
+
 ## Parties à venir
 
 - Notre propre jet suivant.
 - La position : jans, coin, sortie…
-- La décision de tenir ou de s'en aller.
 - L'optimisation des constantes par des matchs.
 
 ## Outils
@@ -143,3 +239,4 @@ Aucune forme ne fait mieux que l'actuelle, dans la marge d'erreur : rien ne mont
 - `node tools/match.js [parties] [joueurA] [joueurB] [graine]` : matchs sans interface, par exemple `node tools/match.js 100 nouvelle ancienne:2`.
 - `node tools/survie-jan.js [décisions] [graine]` : exemple et chronométrage de la survie des jans.
 - `node tools/course-trou.js` : modèle de course au prochain trou (voir `IA-AMELIORATIONS.md`).
+- `node tools/tenir-exemples.js [décisions] [graine]` : tenir ou s'en aller, avec le détail par facteur, sur les scènes types et sur des décisions tirées de parties ; `node tools/tenir-exemples.js depart` mesure `V_DEPART`.
