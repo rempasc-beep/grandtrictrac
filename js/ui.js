@@ -1219,6 +1219,7 @@ function startTurn() {
   G.moves = genMoves(st, me, d1, d2);
   G.prefix = []; G.selected = null; G.trails = [];
   const events = rollEvents(st, me, d1, d2, G.moves);
+  G.jetEv = events;   // pour la décision de tenir de la nouvelle IA
   noteLance(st, me, d1, d2);
   G.hints = buildHints(me, events);
   G.rollPts = [0, 0];
@@ -1287,7 +1288,7 @@ function aiApresMarque() {
 function aiPlay() {
   const me = G.turn;
   const [d1, d2] = G.dice;
-  const mv = aiChooseMove(G.st, me, d1, d2, G.moves, G.level);
+  const mv = G.level === LEVEL_IA2 ? ia2ChooseMove(G.st, me, d1, d2, G.moves) : aiChooseMove(G.st, me, d1, d2, G.moves, G.level);
   if (mv.puissance) {
     for (const s of mv.steps) { applyStep(me, s); G.prefix.push(s); addDameTrail(me, s); }
     renderAll();
@@ -1357,6 +1358,19 @@ function doAller(c, vu) {
   renderAll();
   setTimeout(scheduleTurn, 600);
 }
+/* Niveau « nouvelle IA » (bêta) : js/ia2.js choisit les coups et décide de tenir ou de s'en aller
+   par simulation de la suite de la relevée. Les autres niveaux restent sur js/ai.js. */
+const LEVEL_IA2 = 3;
+/* L'ordinateur (c) vient de gagner un trou sur son jet : tenir ou s'en aller ? */
+function aiChoixTrou(st, c) {
+  /* partie à écrire, dès six trous : s'en aller termine le marqué, la règle de l'ancienne IA en tient compte */
+  if (st.ecrire && Math.max(st.trous[0], st.trous[1]) >= 6) return aiTrouDecisionEcrire(st, c, true, G.partie.refaits);
+  if (G.level === LEVEL_IA2 && G.dice) {
+    const ev = G.jetEv || (G.turnStart && rollEvents(G.turnStart, c, G.dice[0], G.dice[1], G.moves));
+    if (ev) return ia2DecisionTrou(st, c, G.dice[0], G.dice[1], G.moves, ev).choix;
+  }
+  return st.ecrire ? aiTrouDecisionEcrire(st, c, true, G.partie.refaits) : aiTrouDecision(st, c, true);
+}
 /* Celui qui vient de gagner un trou tient (cb : le jeu continue) ou s'en va, avant de bouger ses
    dames. S'il s'en va, l'adversaire ne marque pas ses points du jet. */
 function decideTrou(c, cb) {
@@ -1366,7 +1380,7 @@ function decideTrou(c, cb) {
   renderAll();
   const decide = choice => { if (choice === 'aller') doAller(c); else cb(); };
   if (c === G.ai) setTimeout(() => {
-    const choice = st.ecrire ? aiTrouDecisionEcrire(st, c, true, G.partie.refaits) : aiTrouDecision(st, c, true);
+    const choice = aiChoixTrou(st, c);
     if (choice === 'aller' && !ecoleOn()) showToast(t('aiSenVa'));   // avec les écoles : pause de doAller
     decide(choice);
   }, 500);
@@ -2121,7 +2135,7 @@ function setupFullscreen() {
    (présélectionné). Ouvert en cours de partie, il propose de la reprendre. */
 const LEVEL_KEY = 'trictrac.level';
 function savedLevel() {
-  try { const v = parseInt(localStorage.getItem(LEVEL_KEY), 10); return v >= 0 && v <= 2 ? v : 1; }
+  try { const v = parseInt(localStorage.getItem(LEVEL_KEY), 10); return v >= 0 && v <= 3 ? v : 1; }
   catch (e) { return 1; }
 }
 function showWelcome(canResume) {
@@ -2295,7 +2309,7 @@ function loadGame() {
     if (!st) return null;
     const etape = d.etape ? lireEtape(d.etape, partie, reglages) : null;
     if (d.etape && (!etape || !d.dice)) return null;
-    return { level: [0, 1, 2].includes(d.level) ? d.level : 1, turn: d.turn, dice: d.dice, st, partie, etape, reglages };
+    return { level: [0, 1, 2, 3].includes(d.level) ? d.level : 1, turn: d.turn, dice: d.dice, st, partie, etape, reglages };
   } catch (e) { return null; }
 }
 const pair = a => Array.isArray(a) && a.length === 2;
