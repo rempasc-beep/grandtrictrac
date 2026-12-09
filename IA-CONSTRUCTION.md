@@ -203,7 +203,14 @@ Sur 40 décisions tirées de parties de l'ancienne IA, la nouvelle décision s'e
 
 ### Matchs
 
-MATCHS_A_COMPLETER
+Pour isoler l'effet de la décision, on a fait jouer la nouvelle IA contre elle-même : 80 parties, en 4 matchs de 20 (graines 11 à 14), `node tools/match.js 20 nouvelle nouvelle:DECISION_TENIR=0 11`. Contre l'ancienne IA au niveau 2, on a joué 60 parties, en 4 matchs de 15 (graines 21 à 24).
+
+| Match | Parties gagnées | Écart de trous par partie | Départs |
+|---|---|---|---|
+| Nouvelle décision contre ancienne règle (même IA) | 66 % ± 11 | +1,9 ± 1,6 | 36 % des décisions, contre 18 % |
+| Nouvelle IA contre ancienne IA, niveau 2 | 67 % ± 13 | +3,0 ± 2,0 | 24 % des décisions |
+
+La nouvelle décision gagne nettement, au-delà de la marge d'erreur. Elle s'en va deux fois plus souvent que l'ancienne règle. Contre l'ancienne IA, l'écart passe de +2,0 ± 2,0 (partie 2, tableau plus haut) à +3,0 ± 2,0. Une décision prend environ 0,85 s.
 
 | Constante | Valeur |
 |---|---|
