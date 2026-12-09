@@ -389,8 +389,9 @@ main { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr; gri
   .welcome-sub { margin-bottom: 10px; }
   .colors { margin-bottom: 12px; }
   .color-btn { flex: 1; justify-content: center; max-width: 180px; }
-  .levels { flex-direction: row; }
-  .level-btn { flex: 1; align-items: center; text-align: center; padding: 10px 8px; }
+  /* quatre niveaux : deux par ligne, pour que « Nouvelle IA bêta » ne déborde pas de la fenêtre */
+  .levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .level-btn { min-width: 0; align-items: center; text-align: center; padding: 10px 8px; overflow-wrap: anywhere; }
   .start-btn { margin-top: 12px; min-height: 44px; }
   .finale-title { font-size: 2rem; }
   .marques { margin-top: -4px; margin-bottom: 12px; }
