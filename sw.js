@@ -8,7 +8,7 @@
 const CACHE = 'trictrac-v6';
 const FICHIERS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/i18n.js', 'js/rules.js', 'js/ai.js', 'js/ia2.js', 'js/ecoles.js', 'js/ecrire.js', 'js/tuto.js', 'js/ui.js', 'js/journal.js', 'js/install.js',
+  'js/i18n.js', 'js/rules.js', 'js/ai.js', 'js/ia2.js', 'js/ia2-parallele.js', 'js/ia2-worker.js', 'js/ecoles.js', 'js/ecrire.js', 'js/tuto.js', 'js/ui.js', 'js/journal.js', 'js/install.js',
   'icons/favicon.svg', 'icons/favicon-32.png', 'icons/apple-touch-icon.png',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
 ];

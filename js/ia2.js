@@ -193,12 +193,14 @@ function ia2ScoreCoup(st, me, mv, K = IA2_K, memo = new Map()) {
 function ia2ChooseMove(st, me, d1, d2, moves, K = IA2_K) {
   const uniq = dedupeMoves(moves);
   if (uniq.length === 1) return uniq[0];
-  let best = null, bestV = -Infinity;
   const memo = new Map();
-  for (const mv of uniq) {
-    const v = ia2ScoreCoup(st, me, mv, K, memo);
-    if (v > bestV) { bestV = v; best = mv; }
-  }
+  return ia2Meilleur(uniq, uniq.map(mv => ia2ScoreCoup(st, me, mv, K, memo)));
+}
+/* Le coup de plus haut score (le premier en cas d'égalité). Les scores peuvent venir de plusieurs
+   workers (js/ia2-parallele.js) : le choix est le même qu'en un seul calcul. */
+function ia2Meilleur(uniq, scores) {
+  let best = null, bestV = -Infinity;
+  for (let i = 0; i < uniq.length; i++) if (scores[i] > bestV) { bestV = scores[i]; best = uniq[i]; }
   return best;
 }
 
@@ -569,30 +571,49 @@ function ia2StatsVides() {
    (le trou est fait) ; ev : les événements du jet (rollEvents) ; moves : nos coups légaux.
    Renvoie { choix: 'tenir' | 'aller', delta = V_tenir − V_DEPART, vTenir, coup, stats }. */
 function ia2DecisionTrou(st, me, d1, d2, moves, ev, K = IA2_K) {
-  const opp = 1 - me;
+  const sT = ia2EtatTenir(st, me, ev);
+  const coup = moves.length ? ia2ChooseMove(sT, me, d1, d2, moves, K) : null;
+  const premier = ia2JouerCoupTenir(sT, me, coup);
+  const stats = ia2StatsVides();
+  let v = 0;
+  for (let j = 0; j < IA2_JETS.length; j++) v += ia2TenirJet(sT, me, premier, j, K, stats);
+  return Object.assign(ia2ChoixTenir(v, K), { coup, apres: sT, stats });
+}
+/* Les étapes de ia2DecisionTrou, que js/ia2-parallele.js répartit entre plusieurs workers.
+   Position de départ des simulations : st, plus les points de l'adversaire au jet (nous tenons). */
+function ia2EtatTenir(st, me, ev) {
   const sT = cloneState(st);
   sT.trouPending = [0, 0];
   for (const e of ev) if (e.who !== me) addPoints(sT, e.who, e.pts);
   sT.trouPending = [0, 0];
-  let premier = opp, coup = null;
-  if (moves.length) {
-    coup = ia2ChooseMove(sT, me, d1, d2, moves, K);
-    sT.b[me] = Int8Array.from(coup.final); sT.off[me] = coup.off;
-    /* sortie : la position repart du talon et nous rejetons */
-    if (coup.off === 15) { resetRelevee(sT); premier = me; }
-  }
-  const hasard = ia2Hasard(K.GRAINE_TENIR);
-  const stats = ia2StatsVides();
+  return sT;
+}
+/* Joue notre coup dans sT ; renvoie qui jette ensuite (nous après une sortie : la position
+   repart du talon et nous rejetons). */
+function ia2JouerCoupTenir(sT, me, coup) {
+  if (!coup) return 1 - me;
+  sT.b[me] = Int8Array.from(coup.final); sT.off[me] = coup.off;
+  if (coup.off === 15) { resetRelevee(sT); return me; }
+  return 1 - me;
+}
+/* Part de la valeur de tenir due au jet j de l'adversaire (IA2_JETS[j]) : M_TENIR simulations,
+   pondérées par la probabilité du jet. Chaque jet a son propre hasard, tiré de GRAINE_TENIR :
+   le résultat ne dépend pas de la façon dont les jets sont répartis entre les workers. */
+function ia2TenirJet(sT, me, premier, j, K = IA2_K, stats = null) {
+  const [a, b, p] = IA2_JETS[j];
+  const hasard = ia2Hasard(K.GRAINE_TENIR + Math.imul(j, 0x9E3779B9));
   let v = 0;
-  for (const [a, b, p] of IA2_JETS) {
-    for (let i = 0; i < K.M_TENIR; i++) v += p / K.M_TENIR * ia2Simuler(sT, me, premier, K, hasard, [a, b], stats, p / K.M_TENIR);
-  }
+  for (let i = 0; i < K.M_TENIR; i++) v += p / K.M_TENIR * ia2Simuler(sT, me, premier, K, hasard, [a, b], stats, p / K.M_TENIR);
+  return v;
+}
+function ia2ChoixTenir(v, K = IA2_K) {
   const delta = v - K.V_DEPART;
-  return { choix: delta > K.SEUIL_TENIR ? 'tenir' : 'aller', delta, vTenir: v, coup, apres: sT, stats };
+  return { choix: delta > K.SEUIL_TENIR ? 'tenir' : 'aller', delta, vTenir: v };
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { IA2_K, IA2_JETS, ia2ValeurPoints, pointImportance, ia2BilanJet, ia2ScoreJetsAdverses, ia2ScoreCoup, ia2ChooseMove,
+  module.exports = { IA2_K, IA2_JETS, ia2ValeurPoints, pointImportance, ia2BilanJet, ia2ScoreJetsAdverses, ia2ScoreCoup, ia2ChooseMove, ia2Meilleur,
     ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2CaseFaite, ia2ValeurCases, ia2ScorePleins,
-    ia2Hasard, ia2Portee, ia2Temps, ia2Danger, ia2PolitiqueRapide, ia2Simuler, ia2ValeurDepart, ia2StatsVides, ia2DecisionTrou };
+    ia2Hasard, ia2Portee, ia2Temps, ia2Danger, ia2PolitiqueRapide, ia2Simuler, ia2ValeurDepart, ia2StatsVides, ia2DecisionTrou,
+    ia2EtatTenir, ia2JouerCoupTenir, ia2TenirJet, ia2ChoixTenir };
 }

@@ -1286,9 +1286,16 @@ function aiApresMarque() {
 }
 
 function aiPlay() {
-  const me = G.turn;
+  const me = G.turn, st = G.st;
   const [d1, d2] = G.dice;
-  const mv = G.level === LEVEL_IA2 ? ia2ChooseMove(G.st, me, d1, d2, G.moves) : aiChooseMove(G.st, me, d1, d2, G.moves, G.level);
+  if (G.level === LEVEL_IA2) {
+    /* calcul dans des workers : l'écran reste vivant ; on joue si la partie n'a pas changé entre-temps */
+    IA2P.choisirCoup(st, me, d1, d2, G.moves).then(mv => { if (G.st === st && G.turn === me) aiJoue(me, mv); });
+    return;
+  }
+  aiJoue(me, aiChooseMove(st, me, d1, d2, G.moves, G.level));
+}
+function aiJoue(me, mv) {
   if (mv.puissance) {
     for (const s of mv.steps) { applyStep(me, s); G.prefix.push(s); addDameTrail(me, s); }
     renderAll();
@@ -1361,15 +1368,16 @@ function doAller(c, vu) {
 /* Niveau « nouvelle IA » (bêta) : js/ia2.js choisit les coups et décide de tenir ou de s'en aller
    par simulation de la suite de la relevée. Les autres niveaux restent sur js/ai.js. */
 const LEVEL_IA2 = 3;
-/* L'ordinateur (c) vient de gagner un trou sur son jet : tenir ou s'en aller ? */
+/* L'ordinateur (c) vient de gagner un trou sur son jet : tenir ou s'en aller ? Renvoie une promesse
+   (la nouvelle IA calcule dans des workers). */
 function aiChoixTrou(st, c) {
   /* partie à écrire, dès six trous : s'en aller termine le marqué, la règle de l'ancienne IA en tient compte */
-  if (st.ecrire && Math.max(st.trous[0], st.trous[1]) >= 6) return aiTrouDecisionEcrire(st, c, true, G.partie.refaits);
+  if (st.ecrire && Math.max(st.trous[0], st.trous[1]) >= 6) return Promise.resolve(aiTrouDecisionEcrire(st, c, true, G.partie.refaits));
   if (G.level === LEVEL_IA2 && G.dice) {
     const ev = G.jetEv || (G.turnStart && rollEvents(G.turnStart, c, G.dice[0], G.dice[1], G.moves));
-    if (ev) return ia2DecisionTrou(st, c, G.dice[0], G.dice[1], G.moves, ev).choix;
+    if (ev) return IA2P.decisionTrou(st, c, G.dice[0], G.dice[1], G.moves, ev);
   }
-  return st.ecrire ? aiTrouDecisionEcrire(st, c, true, G.partie.refaits) : aiTrouDecision(st, c, true);
+  return Promise.resolve(st.ecrire ? aiTrouDecisionEcrire(st, c, true, G.partie.refaits) : aiTrouDecision(st, c, true));
 }
 /* Celui qui vient de gagner un trou tient (cb : le jeu continue) ou s'en va, avant de bouger ses
    dames. S'il s'en va, l'adversaire ne marque pas ses points du jet. */
@@ -1379,11 +1387,11 @@ function decideTrou(c, cb) {
   G.phase = 'anim';
   renderAll();
   const decide = choice => { if (choice === 'aller') doAller(c); else cb(); };
-  if (c === G.ai) setTimeout(() => {
-    const choice = aiChoixTrou(st, c);
+  if (c === G.ai) setTimeout(() => aiChoixTrou(st, c).then(choice => {
+    if (G.st !== st) return;   // partie quittée pendant le calcul
     if (choice === 'aller' && !ecoleOn()) showToast(t('aiSenVa'));   // avec les écoles : pause de doAller
     decide(choice);
-  }, 500);
+  }), 500);
   else showTrouModal(trouMsg(c), decide);
 }
 
@@ -2256,6 +2264,7 @@ function updateWelcomeSub() {
 function startWithLevel(level) {
   try { localStorage.setItem(LEVEL_KEY, String(level)); } catch (e) { /* stockage indisponible */ }
   G.level = level;
+  if (level === LEVEL_IA2) IA2P.prechauffer();
   $('welcome').classList.add('hidden');
   newGame();
 }
@@ -2384,7 +2393,8 @@ function resumeGame() {
   if (!S || gameOver(S.st)) { clearGame(); return false; }
   const R = S.reglages;
   G.undoMode = R.undo; G.ecole = R.ecole; G.swap = R.swap; G.opts = R.opts; G.tuto = R.tuto;
-  G.level = S.level; G.st = S.st; G.turn = S.turn; G.partie = S.partie;
+  G.level = S.level; if (G.level === LEVEL_IA2) IA2P.prechauffer();
+  G.st = S.st; G.turn = S.turn; G.partie = S.partie;
   G.prefix = []; G.trails = []; G.log = []; G.aiDice = null;
   if (S.etape) reprendreEtape(S);
   else {
