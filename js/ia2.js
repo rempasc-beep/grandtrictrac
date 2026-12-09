@@ -583,7 +583,9 @@ function ia2DecisionTrou(st, me, d1, d2, moves, ev, K = IA2_K) {
   }
   const hasard = ia2Hasard(K.GRAINE_TENIR);
   const stats = ia2StatsVides();
-  let v = 0;
+  /* trous que les points de l'adversaire à ce jet lui font marquer (à faux, jan qui ne peut…) :
+     la simulation part de l'état où ils sont déjà marqués et ne les compte pas */
+  let v = -12 * (sT.trous[opp] - st.trous[opp]);
   for (const [a, b, p] of IA2_JETS) {
     for (let i = 0; i < K.M_TENIR; i++) v += p / K.M_TENIR * ia2Simuler(sT, me, premier, K, hasard, [a, b], stats, p / K.M_TENIR);
   }
