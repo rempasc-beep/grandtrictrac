@@ -1,0 +1,24 @@
+'use strict';
+/* Worker de la nouvelle IA (js/ia2.js) : calcule une part d'une décision, hors du fil de la page,
+   pour qu'elle ne se fige pas. Plusieurs workers travaillent ensemble (js/ia2-parallele.js).
+   Messages reçus : { id, type, idx, ... } ; réponse : { id, r } (un résultat par indice de idx)
+   ou { id, err }.
+   - 'coups' { st, me, moves, idx } : scores ia2ScoreCoup des coups moves[i], i dans idx ;
+   - 'tenir' { sT, me, premier, idx } : parts ia2TenirJet de la valeur de tenir, jets j dans idx. */
+importScripts('rules.js', 'ia2.js');
+
+onmessage = e => {
+  const d = e.data;
+  try {
+    let r;
+    if (d.type === 'coups') {
+      const memo = new Map();
+      r = d.idx.map(i => ia2ScoreCoup(d.st, d.me, d.moves[i], IA2_K, memo));
+    } else if (d.type === 'tenir') {
+      r = d.idx.map(j => ia2TenirJet(d.sT, d.me, d.premier, j, IA2_K));
+    } else throw new Error('type inconnu : ' + d.type);
+    postMessage({ id: d.id, r });
+  } catch (err) {
+    postMessage({ id: d.id, err: String(err && err.message || err) });
+  }
+};
