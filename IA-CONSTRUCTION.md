@@ -1,6 +1,6 @@
 # Construction de la nouvelle IA
 
-La nouvelle IA du niveau fort est écrite à partir de zéro dans `js/ia2.js`. L'ancienne (`js/ai.js`) reste en place pour comparaison, et c'est encore elle qui joue dans le jeu : la nouvelle n'y sera branchée que lorsqu'elle la battra. Pour l'instant, on ne travaille que sur le niveau fort.
+La nouvelle IA du niveau fort est écrite à partir de zéro dans `js/ia2.js`. L'ancienne (`js/ai.js`) reste en place pour comparaison, et c'est encore elle qui joue aux niveaux facile, normal et fort. La nouvelle se joue à part, au niveau « nouvelle IA » marqué bêta (`LEVEL_IA2` dans `js/ui.js`) ; elle remplacera le niveau fort lorsqu'elle le battra. Pour l'instant, on ne travaille que sur le niveau fort.
 
 ## Principe
 

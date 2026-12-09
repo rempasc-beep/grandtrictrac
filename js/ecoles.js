@@ -8,7 +8,7 @@
    ============================================================ */
 const ECOLE_MODES = ['off', 'joueur', 'tous'];
 /* probabilité que l'ordinateur se trompe en marquant, ou ne voie pas une école : facile, normal, fort */
-const ECOLE_MISS = [0.15, 0.05, 0.01];
+const ECOLE_MISS = [0.15, 0.05, 0.01, 0.01];   // facile, normal, fort, nouvelle IA
 
 function marqueSnap(st) {
   const s = { points: st.points.slice(), trous: st.trous.slice(), bredouille: st.bredouille.slice() };
