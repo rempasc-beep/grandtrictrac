@@ -53,6 +53,10 @@ const IA2_K = {
   /* Poids de la partie 2 (pleins) par rapport à la partie 1 : la partie 2 est multipliée par
      ce poids. Réglé par des matchs (voir IA-CONSTRUCTION.md) : plateau de 2 à 4. */
   POIDS_PLEINS: 3,
+  /* Position où se calculent les poids v1 des jans (rang × survie) dans la partie 2 :
+     0 : après le coup ; 1 : avant le coup (rang et survie), les mêmes pour tous les coups
+     candidats ; 2 : rang avant le coup, survie après. */
+  POIDS_JANS: 0,
   /* Nombre de nos jets simulés pour la survie d'un jan : on la calcule d'abord sur
      N_SURVIE − 1 jets, puis sur N_SURVIE seulement si elle y est déjà sous 1. */
   N_SURVIE: 3,
@@ -185,7 +189,10 @@ function ia2ScoreJetsAdverses(after, me, K = IA2_K) {
 function ia2ScoreCoup(st, me, mv, K = IA2_K, memo = new Map()) {
   if (mv.off === 15) return Infinity;
   const after = applyMoveSim(st, me, mv);
-  const p2 = K.POIDS_PLEINS ? K.POIDS_PLEINS * ia2ScorePleins(after, me, K, memo, st.b[me]) : 0;
+  let v1 = null;
+  if (K.POIDS_JANS === 1) v1 = ia2PoidsJans(st, me, K, memo);
+  else if (K.POIDS_JANS === 2) v1 = ia2PoidsJans(after, me, K, memo, st.b[me]);
+  const p2 = K.POIDS_PLEINS ? K.POIDS_PLEINS * ia2ScorePleins(after, me, K, memo, st.b[me], v1) : 0;
   return ia2ScoreJetsAdverses(after, me, K) + p2;
 }
 
@@ -314,11 +321,12 @@ function ia2Survie(st, me, lo, K = IA2_K, memo = new Map()) {
   return p < 1 - 1e-9 ? ia2SurvieJan(st, me, lo, K.N_SURVIE, memo) : p;
 }
 
-/* Poids v1 des jans dans la position st (après notre coup) : { lo: v1 }.
+/* Poids v1 des jans dans la position st : { lo: v1 }.
    Rang : parmi le petit jan, le grand jan puis le jan de retour, ceux qui ne sont pas pleins
-   et restent faisables. */
-function ia2PoidsJans(st, me, K = IA2_K, memo = new Map()) {
-  const m = st.b[me], v1 = {};
+   et restent faisables, dans les dames mRang (par défaut celles de st ; celles d'avant le coup
+   quand POIDS_JANS = 2). La survie se calcule dans st. */
+function ia2PoidsJans(st, me, K = IA2_K, memo = new Map(), mRang = null) {
+  const m = mRang || st.b[me], v1 = {};
   const rangs = [K.VALEUR_RANG_1, K.VALEUR_RANG_2];
   let r = 0;
   for (const lo of [1, 7, 19]) {
@@ -349,7 +357,8 @@ function ia2ValeurCases(m, lo, K = IA2_K) {
   return v;
 }
 
-/* Partie 2 du score, pour la position st après notre coup :
+/* Partie 2 du score, pour la position st après notre coup (v1Donne : poids des jans déjà
+   calculés, voir POIDS_JANS ; sinon ceux de st) :
    - acquis du coup (si m0, nos dames avant le coup, est donné) : pour chaque jan,
      v1 × (ia2ValeurCases après − avant) ; une case défaite se retranche ; BONUS_COIN si le
      coup prend le coin de repos ;
@@ -357,8 +366,8 @@ function ia2ValeurCases(m, lo, K = IA2_K) {
      légal du jet permet (position de l'adversaire figée). Valeur d'un coup : la plus grande des
      C_CASE × v1 (case) ou C_DEMI × v1 (demi-case) sur les jans, plus BONUS_COIN_PROCHAIN s'il
      prend le coin. */
-function ia2ScorePleins(st, me, K = IA2_K, memo = new Map(), m0 = null) {
-  const v1 = ia2PoidsJans(st, me, K, memo);
+function ia2ScorePleins(st, me, K = IA2_K, memo = new Map(), m0 = null, v1Donne = null) {
+  const v1 = v1Donne || ia2PoidsJans(st, me, K, memo);
   const jans = Object.keys(v1).map(Number).filter(lo => v1[lo] > 0);
   const m = st.b[me];
   let s = 0;
