@@ -211,6 +211,8 @@ Pour isoler l'effet de la décision, on a fait jouer la nouvelle IA contre elle-
 | Nouvelle IA contre ancienne IA, niveau 2 | 67 % ± 13 | +3,0 ± 2,0 | 24 % des décisions |
 | Ancienne IA, niveau 2, avec la nouvelle décision contre elle-même avec sa règle (`ancienne:2+tenir`) | 56 % ± 11 | +1,9 ± 1,8 | 35 % des décisions, contre 17 % |
 
+Ces matchs ont d'abord été joués avec un défaut, corrigé depuis. Quand les points de l'adversaire à ce jet lui faisaient un trou, ce trou n'était pas compté dans `V_tenir`. Rejouées après la correction, les 80 parties de la première ligne sont identiques : le cas ne s'y est pas présenté de façon à changer une décision.
+
 La nouvelle décision gagne nettement, au-delà de la marge d'erreur. Elle s'en va deux fois plus souvent que l'ancienne règle. Contre l'ancienne IA, l'écart passe de +2,0 ± 2,0 (partie 2, tableau plus haut) à +3,0 ± 2,0. Une décision prend environ 0,85 s.
 
 **Lire les écarts de trous plutôt que les pourcentages.**
