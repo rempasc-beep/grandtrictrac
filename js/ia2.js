@@ -16,7 +16,8 @@
 
    2. Pleins. Chaque jan à remplir reçoit un poids v1 = valeur de son rang (le plus bas encore
       à remplir parmi petit, grand et retour : gros, le suivant : petit) × sa survie (probabilité qu'il soit plein ou encore
-      faisable après quelques-uns de nos jets, ia2SurvieJan). Puis, pour chacun de nos 21 jets
+      faisable après quelques-uns de nos jets, ia2SurvieJan). Rang et survie se calculent dans la
+      position avant le coup : les poids sont les mêmes pour tous les coups candidats. Puis, pour chacun de nos 21 jets
       suivants, v2 = C_CASE × v1 si le jet permet de faire une case dans ce jan, C_DEMI × v1 une
       demi-case ; la plus grande possibilité du jet seule compte. Score : espérance de v2, plus
       l'acquis du coup lui-même : pour chaque jan, v1 × (valeur de ses cases et demi-cases après
@@ -181,11 +182,12 @@ function ia2ScoreJetsAdverses(after, me, K = IA2_K) {
 }
 
 /* Score d'un coup : partie 1 (jet de l'adversaire) + partie 2 (pleins).
-   memo : mémoïsation de la survie des jans, partagée entre les coups d'une même décision. */
-function ia2ScoreCoup(st, me, mv, K = IA2_K, memo = new Map()) {
+   v1 : poids des jans dans la position st, avant le coup (ia2PoidsJans), les mêmes pour tous
+   les coups d'une décision. */
+function ia2ScoreCoup(st, me, mv, K = IA2_K, v1 = K.POIDS_PLEINS ? ia2PoidsJans(st, me, K) : {}) {
   if (mv.off === 15) return Infinity;
   const after = applyMoveSim(st, me, mv);
-  const p2 = K.POIDS_PLEINS ? K.POIDS_PLEINS * ia2ScorePleins(after, me, K, memo, st.b[me]) : 0;
+  const p2 = K.POIDS_PLEINS ? K.POIDS_PLEINS * ia2ScorePleins(after, me, v1, K, st.b[me]) : 0;
   return ia2ScoreJetsAdverses(after, me, K) + p2;
 }
 
@@ -193,8 +195,8 @@ function ia2ScoreCoup(st, me, mv, K = IA2_K, memo = new Map()) {
 function ia2ChooseMove(st, me, d1, d2, moves, K = IA2_K) {
   const uniq = dedupeMoves(moves);
   if (uniq.length === 1) return uniq[0];
-  const memo = new Map();
-  return ia2Meilleur(uniq, uniq.map(mv => ia2ScoreCoup(st, me, mv, K, memo)));
+  const v1 = K.POIDS_PLEINS ? ia2PoidsJans(st, me, K) : {};
+  return ia2Meilleur(uniq, uniq.map(mv => ia2ScoreCoup(st, me, mv, K, v1)));
 }
 /* Le coup de plus haut score (le premier en cas d'égalité). Les scores peuvent venir de plusieurs
    workers (js/ia2-parallele.js) : le choix est le même qu'en un seul calcul. */
@@ -270,8 +272,8 @@ function ia2CoupSurvie(st, me, lo, moves) {
 }
 
 /* Probabilité que le jan lo soit plein ou encore faisable après n de nos jets.
-   memo : Map partagée entre les coups candidats d'une même décision (la position de
-   l'adversaire doit y être la même). */
+   memo : Map partagée entre les jans d'une même position (la position de l'adversaire doit
+   y être la même). */
 function ia2SurvieJan(st, me, lo, n = IA2_K.N_SURVIE, memo = new Map()) {
   const m = st.b[me], key = IA2_NOM_JAN[lo];
   if (isPlein(m, key)) return 1;
@@ -314,7 +316,7 @@ function ia2Survie(st, me, lo, K = IA2_K, memo = new Map()) {
   return p < 1 - 1e-9 ? ia2SurvieJan(st, me, lo, K.N_SURVIE, memo) : p;
 }
 
-/* Poids v1 des jans dans la position st (après notre coup) : { lo: v1 }.
+/* Poids v1 des jans dans la position st (avant notre coup) : { lo: v1 }.
    Rang : parmi le petit jan, le grand jan puis le jan de retour, ceux qui ne sont pas pleins
    et restent faisables. */
 function ia2PoidsJans(st, me, K = IA2_K, memo = new Map()) {
@@ -349,7 +351,9 @@ function ia2ValeurCases(m, lo, K = IA2_K) {
   return v;
 }
 
-/* Partie 2 du score, pour la position st après notre coup :
+/* Partie 2 du score, pour la position st après notre coup ; v1 : poids des jans calculés avant
+   le coup (ia2PoidsJans). Un jan que le coup condamne garde son poids : la perte de ses cases
+   se retranche, et ses cases à venir comptent encore.
    - acquis du coup (si m0, nos dames avant le coup, est donné) : pour chaque jan,
      v1 × (ia2ValeurCases après − avant) ; une case défaite se retranche ; BONUS_COIN si le
      coup prend le coin de repos ;
@@ -357,8 +361,7 @@ function ia2ValeurCases(m, lo, K = IA2_K) {
      légal du jet permet (position de l'adversaire figée). Valeur d'un coup : la plus grande des
      C_CASE × v1 (case) ou C_DEMI × v1 (demi-case) sur les jans, plus BONUS_COIN_PROCHAIN s'il
      prend le coin. */
-function ia2ScorePleins(st, me, K = IA2_K, memo = new Map(), m0 = null) {
-  const v1 = ia2PoidsJans(st, me, K, memo);
+function ia2ScorePleins(st, me, v1, K = IA2_K, m0 = null) {
   const jans = Object.keys(v1).map(Number).filter(lo => v1[lo] > 0);
   const m = st.b[me];
   let s = 0;
