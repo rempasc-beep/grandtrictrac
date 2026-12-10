@@ -68,9 +68,10 @@ const IA2P = (() => {
   async function choisirCoup(st, me, d1, d2, moves) {
     const uniq = dedupeMoves(moves);
     if (uniq.length === 1) return uniq[0];
-    const memo = new Map();
-    const scores = await repartir(uniq.length, { type: 'coups', st, me, moves: uniq },
-      i => ia2ScoreCoup(st, me, uniq[i], IA2_K, memo));
+    /* poids des jans, avant le coup : calculés une fois ici, communs à tous les coups */
+    const v1 = IA2_K.POIDS_PLEINS ? ia2PoidsJans(st, me, IA2_K) : {};
+    const scores = await repartir(uniq.length, { type: 'coups', st, me, moves: uniq, v1 },
+      i => ia2ScoreCoup(st, me, uniq[i], IA2_K, v1));
     return ia2Meilleur(uniq, scores);
   }
   /* Équivalent de ia2DecisionTrou(…).choix. */
