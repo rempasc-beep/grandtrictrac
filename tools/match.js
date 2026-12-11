@@ -2,7 +2,7 @@
 /* Matchs sans interface entre IA, pour comparer l'ancienne (js/ai.js) et la nouvelle (js/ia2.js).
    node tools/match.js [parties=100] [joueurA=nouvelle] [joueurB=ancienne:2] [graine=1]
    Joueurs : « ancienne:0 », « ancienne:1 », « ancienne:2 » (niveaux de js/ai.js), « nouvelle ».
-   La nouvelle peut changer des constantes de IA2_K : « nouvelle:POIDS_PLEINS=0.5,C_CASE=3 ».
+   La nouvelle peut changer des constantes de IA2_K : « nouvelle:POIDS_PLEINS=0.5,COEF_JET_SUIVANT=0.5 ».
    Partie en douze trous, sans jans optionnels, chaque IA jouant tour à tour Blanc et Vert.
    Tenir ou s'en aller : l'ancienne IA garde sa règle (aiTrouDecision) ; la nouvelle prend la sienne
    (ia2DecisionTrou), ou l'ancienne règle avec « nouvelle:DECISION_TENIR=0 ». « ancienne:2+tenir » :

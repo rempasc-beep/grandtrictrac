@@ -52,8 +52,9 @@ Score de cette partie : l'acquis du coup lui-même, plus l'espérance de v2 sur 
    - Quand le petit jan n'est plus faisable, le grand jan passe premier et le jan de retour second. Quand le grand jan ne l'est plus non plus, le jan de retour est seul et premier.
    - La survie est décrite plus bas.
    - Rang et survie se calculent dans la position **avant le coup** : les poids sont les mêmes pour tous les coups candidats (voir « Poids des jans calculés avant le coup » plus bas).
-2. **v2 d'un jet.** On prend le plus grand des `C_CASE × v1` (le jet permet de faire une case dans le jan) et `C_DEMI × v1` (une demi-case), sur tous les coups légaux du jet et tous les jans. Les possibilités ne s'additionnent pas.
-   - Case et demi-case se comptent en net (`ia2CaseFaite`). Une case, c'est une flèche de plus à deux dames ou plus. Une demi-case, c'est une flèche garnie de plus, sans case perdue.
+2. **v2 d'un jet.** Pour chaque coup légal du jet et chaque jan, on prend ce que le coup ajoute à la valeur des cases du jan, comptée comme l'acquis du coup (point 3), multiplié par `COEF_JET_SUIVANT × v1`. v2 est le plus grand de ces nombres sur tous les coups et tous les jans (zéro au moins). Les possibilités de plusieurs jans ne s'additionnent pas.
+   - Avec `COEF_JET_SUIVANT` = 2/3 : une case faite sur une flèche vide vaut 2 × v1, une demi-case 0,5 × v1, compléter une demi-case 1,5 × v1, deux cases d'un même coup 4 × v1. Une case faite en défaisant une demi-case ailleurs ne vaut que 1,5 × v1.
+   - Auparavant, v2 valait `C_CASE` = 2 pour toute case faite en net et `C_DEMI` = 0,5 pour une demi-case. Compléter une demi-case valait donc 2, comme une case faite sur une flèche vide, alors que l'acquis du coup ne lui donne que `C_CASE_FAITE − C_DEMI_FAITE`. La demi-case était comptée deux fois : à son acquis, puis comme une case entière au jet suivant, qui la complète presque toujours. Exemple tiré d'une partie : la demi-case valait 5,1 de plus qu'une dame gardée en réserve à trois flèches de là, et l'IA la préférait à un coup sans risque.
    - La case qui remplit le jan compte comme une case. Les points du plein relèveront de la partie « notre jet suivant ».
 3. **Acquis du coup.** Pour chaque jan, `v1 × (valeur de ses cases après le coup − avant)`. Chaque flèche à deux dames ou plus vaut `C_CASE_FAITE`, chaque flèche à une dame `C_DEMI_FAITE`.
    - Les cases faites par un même coup s'additionnent, puisqu'elles sont toutes faites.
@@ -71,8 +72,7 @@ Score de cette partie : l'acquis du coup lui-même, plus l'espérance de v2 sur 
 | `N_SURVIE` | 3 |
 | `VALEUR_RANG_1` | 1 |
 | `VALEUR_RANG_2` | 0,25 |
-| `C_CASE` | 2 |
-| `C_DEMI` | 0,5 |
+| `COEF_JET_SUIVANT` | 2/3 |
 | `C_CASE_FAITE` | 3 |
 | `C_DEMI_FAITE` | 0,75 |
 | `BONUS_COIN` | 4 |

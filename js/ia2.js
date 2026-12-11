@@ -18,8 +18,9 @@
       à remplir parmi petit, grand et retour : gros, le suivant : petit) × sa survie (probabilité qu'il soit plein ou encore
       faisable après quelques-uns de nos jets, ia2SurvieJan). Rang et survie se calculent dans la
       position avant le coup : les poids sont les mêmes pour tous les coups candidats. Puis, pour chacun de nos 21 jets
-      suivants, v2 = C_CASE × v1 si le jet permet de faire une case dans ce jan, C_DEMI × v1 une
-      demi-case ; la plus grande possibilité du jet seule compte. Score : espérance de v2, plus
+      suivants, v2 = COEF_JET_SUIVANT × v1 × ce que le meilleur coup du jet ajoute à la valeur des
+      cases du jan (comptée comme l'acquis ci-dessous) ; la plus grande possibilité du jet seule
+      compte. Score : espérance de v2, plus
       l'acquis du coup lui-même : pour chaque jan, v1 × (valeur de ses cases et demi-cases après
       le coup − avant), une case valant C_CASE_FAITE et une demi-case C_DEMI_FAITE.
       Coin de repos : BONUS_COIN quand le coup le prend ; au jet suivant, un coup qui le prend
@@ -61,10 +62,10 @@ const IA2_K = {
      et pas encore plein, puis le suivant. Le troisième vaut zéro. */
   VALEUR_RANG_1: 1,
   VALEUR_RANG_2: 0.25,
-  /* v2 d'un de nos jets suivants : C_CASE × v1 s'il permet de faire une case dans le jan,
-     C_DEMI × v1 une demi-case. */
-  C_CASE: 2,
-  C_DEMI: 0.5,
+  /* v2 d'un de nos jets suivants : COEF_JET_SUIVANT × v1 × ce que le meilleur coup du jet ajoute
+     à la valeur des cases du jan (comptée comme l'acquis, avec C_CASE_FAITE et C_DEMI_FAITE).
+     À 2/3 : une case sur une flèche vide vaut 2, une demi-case 0,5, compléter une demi-case 1,5. */
+  COEF_JET_SUIVANT: 2 / 3,
   /* Acquis du coup lui-même : valeur d'une case (flèche du jan à deux dames ou plus) et d'une
      demi-case (une dame) ; on compte, pour chaque jan, v1 × (valeur après − valeur avant). */
   C_CASE_FAITE: 3,
@@ -331,18 +332,6 @@ function ia2PoidsJans(st, me, K = IA2_K, memo = new Map()) {
   return v1;
 }
 
-/* Ce que le coup m0 → m1 fait dans le jan lo, en net : 2 une case (plus de flèches à deux
-   dames ou plus), 1 une demi-case (plus de flèches garnies, sans case perdue), 0 rien. */
-function ia2CaseFaite(m0, m1, lo) {
-  let c0 = 0, c1 = 0, o0 = 0, o1 = 0;
-  for (let p = lo; p < lo + 6; p++) {
-    if (m0[p] >= 2) c0++; if (m1[p] >= 2) c1++;
-    if (m0[p] >= 1) o0++; if (m1[p] >= 1) o1++;
-  }
-  if (c1 > c0) return 2;
-  return o1 > o0 && c1 >= c0 ? 1 : 0;
-}
-
 /* Valeur des cases et demi-cases du jan lo : C_CASE_FAITE par flèche à deux dames ou plus,
    C_DEMI_FAITE par flèche à une dame. */
 function ia2ValeurCases(m, lo, K = IA2_K) {
@@ -358,9 +347,10 @@ function ia2ValeurCases(m, lo, K = IA2_K) {
      v1 × (ia2ValeurCases après − avant) ; une case défaite se retranche ; BONUS_COIN si le
      coup prend le coin de repos ;
    - espérance, sur nos 21 jets suivants depuis st, de v2 = la plus grande valeur qu'un coup
-     légal du jet permet (position de l'adversaire figée). Valeur d'un coup : la plus grande des
-     C_CASE × v1 (case) ou C_DEMI × v1 (demi-case) sur les jans, plus BONUS_COIN_PROCHAIN s'il
-     prend le coin. */
+     légal du jet permet (position de l'adversaire figée). Valeur d'un coup : la plus grande, sur
+     les jans, de COEF_JET_SUIVANT × v1 × (ia2ValeurCases après le coup − avant), plus
+     BONUS_COIN_PROCHAIN s'il prend le coin. Compléter une demi-case ne rapporte ainsi que
+     C_CASE_FAITE − C_DEMI_FAITE, comme dans l'acquis, et non une case entière. */
 function ia2ScorePleins(st, me, v1, K = IA2_K, m0 = null) {
   const jans = Object.keys(v1).map(Number).filter(lo => v1[lo] > 0);
   const m = st.b[me];
@@ -371,13 +361,14 @@ function ia2ScorePleins(st, me, v1, K = IA2_K, m0 = null) {
   }
   const coinLibre = m[COIN] === 0 && K.BONUS_COIN_PROCHAIN > 0;
   if (!jans.length && !coinLibre) return s;
+  const vc0 = {};
+  for (const lo of jans) vc0[lo] = ia2ValeurCases(m, lo, K);
   for (const [d1, d2, p] of IA2_JETS) {
     let best = 0;
     for (const mv of genMoves(st, me, d1, d2)) {
       let v = 0;
       for (const lo of jans) {
-        const f = ia2CaseFaite(m, mv.final, lo);
-        const w = f === 2 ? K.C_CASE * v1[lo] : f === 1 ? K.C_DEMI * v1[lo] : 0;
+        const w = K.COEF_JET_SUIVANT * v1[lo] * (ia2ValeurCases(mv.final, lo, K) - vc0[lo]);
         if (w > v) v = w;
       }
       if (coinLibre && mv.final[COIN] >= 2) v += K.BONUS_COIN_PROCHAIN;
@@ -616,7 +607,7 @@ function ia2ChoixTenir(v, K = IA2_K) {
 
 if (typeof module !== 'undefined') {
   module.exports = { IA2_K, IA2_JETS, ia2ValeurPoints, pointImportance, ia2BilanJet, ia2ScoreJetsAdverses, ia2ScoreCoup, ia2ChooseMove, ia2Meilleur,
-    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2CaseFaite, ia2ValeurCases, ia2ScorePleins,
+    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2ValeurCases, ia2ScorePleins,
     ia2Hasard, ia2Portee, ia2Temps, ia2Danger, ia2PolitiqueRapide, ia2Simuler, ia2ValeurDepart, ia2StatsVides, ia2DecisionTrou,
     ia2EtatTenir, ia2JouerCoupTenir, ia2TenirJet, ia2ChoixTenir };
 }
