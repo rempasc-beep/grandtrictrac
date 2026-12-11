@@ -236,9 +236,15 @@ function lireReference(nom) {
   if (!fs.existsSync(f)) throw new Error(`référence absente : ${f} (node tests/generer-reference.js)`);
   return JSON.parse(fs.readFileSync(f, 'utf8'));
 }
+/* JSON à une ligne par élément : une position par ligne (ou une ligne de la trace d'une partie),
+   pour que le diff d'une référence refaite montre les positions qui ont changé. */
+function jsonParLigne(x) {
+  if (Array.isArray(x)) return '[\n' + x.map(v => JSON.stringify(v)).join(',\n') + '\n]';
+  return '{\n' + Object.entries(x).map(([k, v]) => JSON.stringify(k) + ': ' + (Array.isArray(v) ? jsonParLigne(v) : JSON.stringify(v))).join(',\n') + '\n}';
+}
 function ecrireReference(nom, donnees) {
   fs.mkdirSync(DOSSIER_REFERENCE, { recursive: true });
-  fs.writeFileSync(path.join(DOSSIER_REFERENCE, nom + '.json'), JSON.stringify(parJson(donnees), null, 1) + '\n');
+  fs.writeFileSync(path.join(DOSSIER_REFERENCE, nom + '.json'), jsonParLigne(parJson(donnees)) + '\n');
 }
 
 module.exports = {
