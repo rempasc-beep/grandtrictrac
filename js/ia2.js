@@ -21,7 +21,8 @@
       suivants, v2 = C_CASE × v1 si le jet permet de faire une case dans ce jan, C_DEMI × v1 une
       demi-case ; la plus grande possibilité du jet seule compte. Score : espérance de v2, plus
       l'acquis du coup lui-même : pour chaque jan, v1 × (valeur de ses cases et demi-cases après
-      le coup − avant), une case valant C_CASE_FAITE et une demi-case C_DEMI_FAITE.
+      le coup − avant), une case valant C_CASE_FAITE et une demi-case C_DEMI_FAITE, réduite si
+      peu de nos dames peuvent la couvrir (N_SOUTIEN_DEMI).
       Coin de repos : BONUS_COIN quand le coup le prend ; au jet suivant, un coup qui le prend
       ajoute BONUS_COIN_PROCHAIN à sa valeur.
 
@@ -69,6 +70,11 @@ const IA2_K = {
      demi-case (une dame) ; on compte, pour chaque jan, v1 × (valeur après − valeur avant). */
   C_CASE_FAITE: 3,
   C_DEMI_FAITE: 0.75,
+  /* Soutien d'une demi-case faite : ses dames de soutien sont nos dames à six flèches au plus
+     en deçà d'elle, sans les deux dames de chaque case du jan au plus grand v1 (seules ses dames
+     en surnombre comptent). Une demi-case vaut C_DEMI_FAITE × min(soutien, N_SOUTIEN_DEMI) /
+     N_SOUTIEN_DEMI : sans dame pour la couvrir, elle ne vaut rien. 0 : C_DEMI_FAITE toujours. */
+  N_SOUTIEN_DEMI: 2,
   /* Prise du coin de repos par le coup (de lui-même ou par puissance). */
   BONUS_COIN: 4,
   /* Au jet suivant, un coup qui prend le coin ajoute ce bonus à sa valeur v2. */
@@ -343,11 +349,28 @@ function ia2CaseFaite(m0, m1, lo) {
   return o1 > o0 && c1 >= c0 ? 1 : 0;
 }
 
+/* Dames de soutien de la flèche p : nos dames sur les six flèches en deçà de p, sans les deux
+   dames de chaque case du jan loMax (le jan au plus grand v1 ; 0 : aucun). */
+function ia2SoutienDemi(m, p, loMax) {
+  let n = 0;
+  for (let q = Math.max(1, p - 6); q < p; q++) {
+    n += loMax && q >= loMax && q < loMax + 6 && m[q] >= 2 ? m[q] - 2 : m[q];
+  }
+  return n;
+}
+
 /* Valeur des cases et demi-cases du jan lo : C_CASE_FAITE par flèche à deux dames ou plus,
-   C_DEMI_FAITE par flèche à une dame. */
-function ia2ValeurCases(m, lo, K = IA2_K) {
+   C_DEMI_FAITE par flèche à une dame, réduite selon son soutien (N_SOUTIEN_DEMI, ia2SoutienDemi ;
+   loMax : jan au plus grand v1). */
+function ia2ValeurCases(m, lo, K = IA2_K, loMax = 0) {
   let v = 0;
-  for (let p = lo; p < lo + 6; p++) v += m[p] >= 2 ? K.C_CASE_FAITE : m[p] === 1 ? K.C_DEMI_FAITE : 0;
+  for (let p = lo; p < lo + 6; p++) {
+    if (m[p] >= 2) v += K.C_CASE_FAITE;
+    else if (m[p] === 1) {
+      const N = K.N_SOUTIEN_DEMI;
+      v += N > 0 ? K.C_DEMI_FAITE * Math.min(ia2SoutienDemi(m, p, loMax), N) / N : K.C_DEMI_FAITE;
+    }
+  }
   return v;
 }
 
@@ -366,7 +389,9 @@ function ia2ScorePleins(st, me, v1, K = IA2_K, m0 = null) {
   const m = st.b[me];
   let s = 0;
   if (m0) {
-    for (const lo of jans) s += v1[lo] * (ia2ValeurCases(m, lo, K) - ia2ValeurCases(m0, lo, K));
+    let loMax = 0;
+    for (const lo of jans) if (!loMax || v1[lo] > v1[loMax]) loMax = lo;
+    for (const lo of jans) s += v1[lo] * (ia2ValeurCases(m, lo, K, loMax) - ia2ValeurCases(m0, lo, K, loMax));
     if (m0[COIN] === 0 && m[COIN] >= 2) s += K.BONUS_COIN;
   }
   const coinLibre = m[COIN] === 0 && K.BONUS_COIN_PROCHAIN > 0;
@@ -627,7 +652,7 @@ function ia2ChoixTenir(v, K = IA2_K) {
 
 if (typeof module !== 'undefined') {
   module.exports = { IA2_K, IA2_JETS, ia2ValeurPoints, pointImportance, ia2BilanJet, ia2ScoreJetsAdverses, ia2ScoreCoup, ia2ChooseMove, ia2Meilleur,
-    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2CaseFaite, ia2ValeurCases, ia2ScorePleins,
+    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2CaseFaite, ia2SoutienDemi, ia2ValeurCases, ia2ScorePleins,
     ia2Hasard, ia2Portee, ia2Temps, ia2DangerFleche, ia2Danger, ia2PolitiqueRapide, ia2Simuler, ia2ValeurDepart, ia2StatsVides, ia2DecisionTrou,
     ia2EtatTenir, ia2JouerCoupTenir, ia2TenirJet, ia2ChoixTenir };
 }
