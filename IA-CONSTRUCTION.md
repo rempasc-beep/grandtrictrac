@@ -147,6 +147,26 @@ Trois manières ont été comparées par des matchs de la nouvelle IA contre ell
 
 Les trois se valent dans la marge d'erreur. On garde rang et survie avant le coup : le coup de l'exemple est corrigé (1→7, 1→2), et la survie, calculée une fois par décision au lieu d'une fois par coup candidat, rend l'IA sept fois plus rapide. La crainte était qu'avec une survie calculée avant le coup, l'IA ne voie plus qu'un coup met un jan en danger ; les matchs ne le montrent pas : les cases défaites et celles qui ne sont plus faisables aux jets suivants suffisent à le pénaliser.
 
+### Jet suivant compté comme l'acquis, valeur de la demi-case
+
+Le jet suivant comptait 2 pour toute case faite, y compris quand elle complétait une demi-case : la demi-case était payée à son acquis, puis comme une case entière au jet suivant, qui la complète presque toujours. Exemple tiré d'une partie (Vert : talon 3, flèches 3, 4 et 5 à 2, 2 et 3 dames, une dame en 7, deux en 9, coin pris ; jet 2-3) : l'IA jouait 5→7, 5→8, qui laisse deux dames seules (56 % de chances que l'adversaire marque, 2,4 points en moyenne), plutôt que 1→4, 5→7, sans risque. La demi-case en 8 valait 5,1 de plus que la dame gardée en réserve en 4 ; avec la correction, 3,9, et le coup reste joué.
+
+Matchs de 100 parties (constantes changées dans `tools/match.js`) :
+
+| Match | Parties gagnées | Écart de trous par partie |
+|---|---|---|
+| Nouvelle formule contre l'ancienne, graine 21 | 46 % | −1,0 ± 1,4 |
+| Nouvelle formule contre l'ancienne, graine 31 | 44 % | −0,4 ± 1,5 |
+| Nouvelle formule contre l'ancienne, graine 41 | 55 % | +1,3 ± 1,5 |
+| `COEF_JET_SUIVANT` = 1/2 contre 2/3 | 45 % | −0,35 ± 1,6 |
+| `COEF_JET_SUIVANT` = 1/3 contre 2/3 | 40 % | −1,3 ± 1,5 |
+| `C_DEMI_FAITE` = 0 contre 0,75 | 49 % | −0,5 ± 1,5 |
+| Nouvelle formule contre l'ancienne IA au niveau 2, graine 21 | 69 % | +3,3 ± 1,5 |
+| Ancienne formule contre l'ancienne IA au niveau 2, graine 21 | 73 % | +3,7 ± 1,5 |
+| `C_DEMI_FAITE` = 0 contre l'ancienne IA au niveau 2, graine 21 | 65 % | +2,8 ± 1,6 |
+
+Sur 300 parties, les deux formules se valent (48 %, −0,04 trou par partie). On garde la nouvelle, cohérente avec l'acquis. Baisser `COEF_JET_SUIVANT` ne fait pas mieux, et à 1/3 plutôt moins bien : ce terme est le seul qui donne une valeur aux dames de réserve avant le jan. Une demi-case sans valeur propre (`C_DEMI_FAITE` = 0) ne fait pas mieux non plus. Dans l'exemple, aucune de ces variantes ne change le coup : ce qui lui manque, c'est une valeur pour la dame de réserve, qui ne compte que si elle change le meilleur coup d'un des 21 jets suivants.
+
 ## Partie 3 : tenir ou s'en aller
 
 La décision se prend après un trou marqué sur notre propre jet. Nous avons alors marqué nos points du jet, mais l'adversaire n'a pas encore marqué les siens, et nous n'avons pas encore joué (`ia2DecisionTrou`).
