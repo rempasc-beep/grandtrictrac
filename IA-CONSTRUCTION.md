@@ -186,7 +186,7 @@ L'objection faite aux modèles de course (`IA-AMELIORATIONS.md`, §3 et §4) ne 
 Les deux joueurs jouent la même politique. Sortir, faire ses pleins et les garder sont imposés par la règle (`genMoves`). Parmi les coups légaux, on garde le premier selon, dans l'ordre :
 
 1. le premier jan à remplir (petit, grand, puis retour) est plein, ou reste faisable (`ia2CleSurvie`) ;
-2. ses places comblées, moins l'exposition divisée par `POINTS_PAR_PLACE`. L'exposition est la somme du danger (`ia2Danger`) des flèches où le coup laisse une dame seule. Le danger d'une flèche est l'espérance des points que l'adversaire marquerait en y battant une dame seule à son prochain jet, une table calculée une fois par demi-tour ;
+2. ses places comblées, moins l'exposition divisée par `POINTS_PAR_PLACE`. L'exposition est la somme du danger (`ia2Danger`) des flèches où le coup laisse une dame seule. Le danger d'une flèche est l'espérance des points que l'adversaire marquerait en y battant une dame seule à son prochain jet, calculé à la demande, seulement sur les flèches où un coup du demi-tour laisse une dame seule (`ia2DangerFleche`) ;
 3. la suite de la clé de survie ;
 4. le temps de jeu (`ia2Temps`) : la somme, sur nos dames libres, des flèches qu'elles peuvent encore parcourir sans s'arrêter sur une flèche fermée (`ia2Portee`). On le garde le plus grand tant qu'il reste un plein à garder ou un jan à remplir, et le plus petit ensuite, pour avancer vers la sortie.
 
@@ -256,4 +256,5 @@ La nouvelle décision gagne nettement, au-delà de la marge d'erreur. Elle s'en 
 - `node tools/match.js [parties] [joueurA] [joueurB] [graine]` : matchs sans interface, par exemple `node tools/match.js 100 nouvelle ancienne:2`.
 - `node tools/survie-jan.js [décisions] [graine]` : exemple et chronométrage de la survie des jans.
 - `node tools/course-trou.js` : modèle de course au prochain trou (voir `IA-AMELIORATIONS.md`).
+- `node --test tests/*.test.js` : tests de non-régression des règles et de la nouvelle IA (environ 20 s). Ils comparent les coups légaux, les événements du jet, chaque partie du score, la survie, la politique rapide, des simulations, les décisions de tenir et une partie entière à une référence enregistrée (`tests/reference`). Une optimisation ne doit rien y changer. La référence se refait avec `node tests/generer-reference.js`, seulement pour un changement de résultat voulu et vérifié.
 - `node tools/tenir-exemples.js [décisions] [graine]` : tenir ou s'en aller, avec le détail par facteur, sur les scènes types et sur des décisions tirées de parties ; `node tools/tenir-exemples.js depart` mesure `V_DEPART`.

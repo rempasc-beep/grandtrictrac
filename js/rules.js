@@ -148,46 +148,83 @@ function stepDest(m, off, blocked, from, die, flags) {
 function genMoves(st, me, d1, d2) {
   const m0 = st.b[me], th = st.b[1 - me];
   const thAt = t => th[25 - t];
-  const blocked = blockedFn(st, me);
+  /* Flèches, dans la numérotation de me : held[t] tenue par l'adversaire ; barre[t] où l'on
+     ne peut pas s'arrêter (tenue, jan adverse encore remplissable, coin adverse), comme
+     blockedFn et stepDest, calculées une fois pour tout le coup. */
+  const grand = canStillFill(th, 7), petit = canStillFill(th, 1);
+  const held = new Uint8Array(25), barre = new Uint8Array(25);
+  for (let t = 1; t <= 24; t++) {
+    held[t] = th[25 - t] > 0 ? 1 : 0;
+    barre[t] = held[t] || t === ADV_COIN || (grand && t >= 13 && t <= 18) || (petit && t >= 19) ? 1 : 0;
+  }
   const out = [];
-  const orders = d1 === d2 ? [[d1, d2]] : [[d1, d2], [d2, d1]];
   const m = Int8Array.from(m0);
   let off = st.off[me];
 
-  function finish(steps, flags) {
-    if (flags.pendingTake || flags.pendingLeave || flags.pendingPass) return;
-    if (steps.length === 0) return;
-    out.push({ steps, final: Int8Array.from(m), off, puissance: false });
-  }
-  function rec(dice, idx, steps, flags) {
-    if (idx === dice.length) { finish(steps, flags); return; }
-    const die = dice[idx];
-    /* passage tout d'une par un jan adverse fermé : seulement au premier des deux dés */
-    const transit = idx < dice.length - 1 && !flags.pendingTake && !flags.pendingLeave;
-    const sf = transit ? Object.assign({}, flags, { transit }) : flags;
-    let any = false;
-    for (let from = 1; from <= 24; from++) {
-      if (m[from] === 0) continue;
-      if (flags.pendingLeave && from !== COIN) continue;
-      if (flags.pendingPass && from !== flags.pendingPass) continue;
-      const to = stepDest(m, off, blocked, from, die, sf);
-      if (!to) continue;
-      /* dame seule sur le coin vide : une seconde l'y rejoint (prise du coin), ou elle repart (passage) */
-      if (flags.pendingTake && to !== COIN && from !== COIN) continue;
-      const pass = to !== OFF && (to === ADV_COIN || blocked(to));
-      const nf = { pendingTake: to === COIN && m[COIN] === 0, pendingLeave: from === COIN && m[COIN] === 2, pendingPass: pass ? to : 0 };
-      m[from]--; if (to === OFF) off++; else m[to]++;
-      any = true;
-      rec(dice, idx + 1, steps.concat([pass ? { from, to, die, transit: true } : { from, to, die }]), nf);
-      m[from]++; if (to === OFF) off--; else m[to]--;
+  /* Destination d'un pas (comme stepDest) ou 0. transit : premier dé, le pas peut s'arrêter sur
+     une flèche barrée non tenue si la même dame en repart aussitôt (tout d'une) ; take, leave :
+     prise ou abandon du coin en cours (une dame seule arrivée sur son coin vide peut en repartir). */
+  function dest(from, die, transit, take, leave) {
+    if (from === COIN && m[COIN] === 1 && !leave && !take) return 0;
+    const to = from + die;
+    if (to > 24) {
+      if (!allInLast(m, off)) return 0;
+      if (to > OFF) { for (let q = 19; q < from; q++) if (m[q] > 0) return 0; }
+      return OFF;
     }
-    if (!any) finish(steps, flags);
+    if (barre[to] && !(transit && !held[to])) return 0;
+    if (to === COIN && m[COIN] === 1 && !take) return 0;
+    return to;
   }
-  for (const dice of orders) rec(dice, 0, [], { pendingTake: false, pendingLeave: false, pendingPass: 0 });
+  const garder = steps => out.push({ steps, final: Int8Array.from(m), off, puissance: false });
+  /* coups d'un seul dé (le second ne peut pas se jouer après lui) : ils ne comptent que si aucun
+     coup ne joue les deux dés, on ne fait donc leurs dames finales qu'à la fin */
+  const unDe = [];
 
-  let maxLen = 0;
-  for (const mv of out) if (mv.steps.length > maxLen) maxLen = mv.steps.length;
-  const moves = out.filter(mv => mv.steps.length === maxLen);
+  /* Les deux dés dans chaque ordre (un seul pour un doublet, qui ne se joue que deux fois). */
+  for (let ordre = 0; ordre < (d1 === d2 ? 1 : 2); ordre++) {
+    const a = ordre ? d2 : d1, b = ordre ? d1 : d2;
+    for (let f1 = 1; f1 <= 24; f1++) {
+      if (m[f1] === 0) continue;
+      const t1 = dest(f1, a, true, false, false);
+      if (!t1) continue;
+      /* passage tout d'une : la même dame doit repartir ; dame seule sur le coin vide : une
+         seconde l'y rejoint (prise du coin), ou elle repart ; coin à deux dames quitté par l'une :
+         l'autre doit le quitter aussi */
+      const pass = t1 !== OFF && barre[t1] ? t1 : 0;
+      const take = t1 === COIN && m[COIN] === 0, leave = f1 === COIN && m[COIN] === 2;
+      const s1 = pass ? { from: f1, to: t1, die: a, transit: true } : { from: f1, to: t1, die: a };
+      m[f1]--; if (t1 === OFF) off++; else m[t1]++;
+      let any = false;
+      for (let f2 = 1; f2 <= 24; f2++) {
+        if (m[f2] === 0) continue;
+        if (leave && f2 !== COIN) continue;
+        if (pass && f2 !== pass) continue;
+        /* au second dé, dest refuse les flèches barrées : il ne peut pas y avoir de passage */
+        const t2 = dest(f2, b, false, take, leave);
+        if (!t2) continue;
+        if (take && t2 !== COIN && f2 !== COIN) continue;
+        any = true;
+        /* le coup ne peut pas finir sur une prise ou un abandon du coin à moitié faits */
+        if ((t2 === COIN && m[COIN] === 0) || (f2 === COIN && m[COIN] === 2)) continue;
+        m[f2]--; if (t2 === OFF) off++; else m[t2]++;
+        garder([s1, { from: f2, to: t2, die: b }]);
+        m[f2]++; if (t2 === OFF) off--; else m[t2]--;
+      }
+      if (!any && !pass && !take && !leave) unDe.push(s1);
+      m[f1]++; if (t1 === OFF) off--; else m[t1]--;
+    }
+  }
+
+  /* On doit jouer le plus de dés possible. */
+  const moves = out;
+  if (!out.length) {
+    for (const s1 of unDe) {
+      const f = Int8Array.from(m0);
+      f[s1.from]--; if (s1.to !== OFF) f[s1.to]++;
+      out.push({ steps: [s1], final: f, off: st.off[me] + (s1.to === OFF ? 1 : 0), puissance: false });
+    }
+  }
 
   /* Prise de coin par puissance : coin vide, coin adverse vide, deux dames
      pourraient (fictivement) atteindre le coin adverse, et la prise naturelle
@@ -205,17 +242,32 @@ function genMoves(st, me, d1, d2) {
   }
 
   /* Remplir est obligatoire quand on le peut : on ne garde que les coups qui font
-     le plus de pleins (prise du coin par puissance comprise). */
+     le plus de pleins (prise du coin par puissance comprise).
+     Un coup ne déplace que deux dames au plus : seul un jan à qui il en manque deux au plus
+     peut être rempli (comme pleinsFaits, sans examiner les autres). */
   let res = moves;
-  const nf = res.map(mv => pleinsFaits(m0, mv.final));
-  const best = Math.max(0, ...nf);
-  if (best) res = res.filter((mv, i) => nf[i] === best);
+  const pleinsAvant = [], aRemplir = [];
+  for (const key in JANS) {
+    if (isPlein(m0, key)) { pleinsAvant.push(key); continue; }
+    let manque = 0;
+    for (const p of JANS[key]) if (m0[p] < 2) manque += 2 - m0[p];
+    if (manque <= 2) aRemplir.push(key);
+  }
+  const compter = (mv, keys) => { let n = 0; for (const key of keys) if (isPlein(mv.final, key)) n++; return n; };
+  if (aRemplir.length) {
+    const nf = res.map(mv => compter(mv, aRemplir));
+    const best = Math.max(0, ...nf);
+    if (best) res = res.filter((mv, i) => nf[i] === best);
+  }
   /* Sortir toutes ses dames, quand on le peut, se marque au jet : le coup doit le faire. */
   if (res.some(mv => mv.off === 15)) res = res.filter(mv => mv.off === 15);
-  /* On doit conserver ses pleins quand on le peut : on garde les coups qui en conservent le plus. */
-  const nc = res.map(mv => pleinsConserves(m0, mv.final));
-  const bestC = Math.max(0, ...nc);
-  if (bestC) res = res.filter((mv, i) => nc[i] === bestC);
+  /* On doit conserver ses pleins quand on le peut : on garde les coups qui en conservent le plus
+     (comme pleinsConserves). */
+  if (pleinsAvant.length) {
+    const nc = res.map(mv => compter(mv, pleinsAvant));
+    const bestC = Math.max(0, ...nc);
+    if (bestC) res = res.filter((mv, i) => nc[i] === bestC);
+  }
   /* (option) La pile de misère qui compte se marque au jet : le coup doit la faire. */
   if (st.opts.pile && pileFaite(m0, res)) res = res.filter(mv => mv.final[COIN] === 15);
   return res;

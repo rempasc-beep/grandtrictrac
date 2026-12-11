@@ -14,3 +14,14 @@ Les images (une par cas, plus `planche.png`) sont dans `tools/apercu/`. Vérifie
 qu'aucun cas n'est cassé et montrer la planche (ou les cas touchés) à l'utilisateur.
 Quand un nouveau cas d'indicateur apparaît, lui ajouter une scène dans
 `tools/scenes-indicateurs.js`.
+
+## Tests de non-régression
+
+Après toute modification de `js/rules.js`, `js/ai.js` ou `js/ia2.js`, lancer :
+
+    node --test tests/*.test.js
+
+Une optimisation ne doit faire échouer aucun test. L'ordre des coups renvoyés par `genMoves`
+compte : les politiques gloutonnes gardent le premier coup en cas d'égalité. Ne refaire la
+référence (`node tests/generer-reference.js`) que pour un changement de résultat voulu, après
+avoir vérifié les différences signalées, et le dire à l'utilisateur.
