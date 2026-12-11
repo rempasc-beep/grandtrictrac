@@ -217,13 +217,28 @@ function genMoves(st, me, d1, d2) {
   }
 
   /* On doit jouer le plus de dés possible. */
-  const moves = out;
+  let moves = out;
   if (!out.length) {
     for (const s1 of unDe) {
       const f = Int8Array.from(m0);
       f[s1.from]--; if (s1.to !== OFF) f[s1.to]++;
       out.push({ steps: [s1], final: f, off: st.off[me] + (s1.to === OFF ? 1 : 0), puissance: false });
     }
+    /* Un seul des deux dés jouable (l'un ou l'autre, mais pas les deux) : on doit jouer le plus
+       fort quand on le peut. */
+    if (d1 !== d2) {
+      const fort = Math.max(d1, d2);
+      if (moves.some(mv => mv.steps[0].die === fort)) moves = moves.filter(mv => mv.steps[0].die === fort);
+    }
+  }
+  /* Sortie : un nombre excédant (plus fort que nécessaire) fait sortir la dame la plus éloignée ;
+     les autres nombres se jouent dans le jan quand c'est possible. On ne peut donc pas jouer l'un
+     des nombres de telle sorte que l'autre ne puisse plus se jouer que comme excédant : on garde
+     les coups qui jouent le moins de nombres excédants (Lois et règles du trictrac, art. VIII). */
+  if (moves.length) {
+    const excedants = mv => mv.steps.filter(s => s.to === OFF && s.from + s.die > OFF).length;
+    const minExc = Math.min(...moves.map(excedants));
+    moves = moves.filter(mv => excedants(mv) === minExc);
   }
 
   /* Prise de coin par puissance : coin vide, coin adverse vide, deux dames
@@ -528,15 +543,12 @@ function optionEvents(st, me, d1, d2, moves, ev) {
   }
 }
 
-/* Approximation rapide : les deux dés suffisent-ils à sortir les dernières dames ? */
+/* Les deux dés sortent-ils les dernières dames ? Une ou deux dames seulement : les coups exacts
+   coûtent peu, et suivent les règles de la sortie (nombres excédants). */
 function canSortir(st, me, d1, d2) {
   const m = st.b[me], off = st.off[me];
   if (off < 13 || !allInLast(m, off)) return false;
-  const pos = [];
-  for (let p = 19; p <= 24; p++) for (let k = 0; k < m[p]; k++) pos.push(p);
-  if (pos.length === 1) return pos[0] + Math.max(d1, d2) >= OFF;
-  const [a, b] = pos, hi = Math.max(d1, d2), lo = Math.min(d1, d2);
-  return b + hi >= OFF && a + lo >= OFF || a + hi >= OFF && b + lo >= OFF;
+  return genMoves(st, me, d1, d2).some(mv => mv.off === 15);
 }
 
 /* Vérification rapide (approximative) : le dé d se joue-t-il sans rompre le plein du jan key ? */
