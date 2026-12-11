@@ -440,23 +440,29 @@ function ia2Temps(m, portee) {
   return t;
 }
 
-/* Danger : pour chaque flèche t de me, les points qu'une dame seule de me posée en t donnerait
-   en espérance à l'adversaire à son prochain jet, battue par puissance (chaque manière compte,
-   comme dans rollEvents ; le passage tout d'une n'est pas vérifié). */
+/* Danger d'une flèche t de me : les points qu'une dame seule de me posée en t donnerait en
+   espérance à l'adversaire (ses dames : th) à son prochain jet, battue par puissance (chaque
+   manière compte, comme dans rollEvents ; le passage tout d'une n'est pas vérifié). */
+function ia2DangerFleche(th, t) {
+  const u = 25 - t;   // la flèche t dans la numérotation de l'adversaire
+  if (u === ADV_COIN) return 0;
+  const tablePetit = u <= 6 || u >= 19;
+  let s = 0;
+  for (const [d1, d2, p] of IA2_JETS) {
+    const dbl = d1 === d2;
+    const voies = (dbl ? ia2Dame(th, u - d1) : ia2Dame(th, u - d1) + ia2Dame(th, u - d2)) + ia2Dame(th, u - d1 - d2);
+    if (voies) s += p * voies * (tablePetit ? (dbl ? 6 : 4) : (dbl ? 4 : 2));
+  }
+  return s;
+}
+/* 1 si l'adversaire a une dame sur sa flèche q, 0 sinon (ou hors du tablier). */
+function ia2Dame(th, q) { return q >= 1 && th[q] > 0 ? 1 : 0; }
+
+/* Danger de toutes les flèches de me (diagnostic et tests ; la politique rapide ne calcule que
+   celles où un coup laisse une dame seule). */
 function ia2Danger(st, me) {
   const th = st.b[1 - me], dg = new Float64Array(25);
-  for (let t = 1; t <= 24; t++) {
-    const u = 25 - t;   // la flèche t dans la numérotation de l'adversaire
-    if (u === ADV_COIN) continue;
-    const a = q => (q >= 1 && th[q] > 0 ? 1 : 0);
-    let s = 0;
-    for (const [d1, d2, p] of IA2_JETS) {
-      const dbl = d1 === d2;
-      const voies = (dbl ? a(u - d1) : a(u - d1) + a(u - d2)) + a(u - d1 - d2);
-      if (voies) s += p * voies * (u <= 6 || u >= 19 ? (dbl ? 6 : 4) : (dbl ? 4 : 2));
-    }
-    dg[t] = s;
-  }
+  for (let t = 1; t <= 24; t++) dg[t] = ia2DangerFleche(th, t);
   return dg;
 }
 
@@ -480,13 +486,18 @@ function ia2PolitiqueRapide(st, me, moves, K = IA2_K) {
   }
   const garder = plein || lo1 > 0;
   const portee = ia2Portee(blockedFn(st, me));
-  const danger = ia2Danger(st, me);
+  /* danger calculé à la demande, seulement sur les flèches où un coup laisse une dame seule */
+  const th = st.b[1 - me], danger = new Float64Array(25).fill(-1);
   let best = null, bk = null;
   for (const mv of moves) {
     const k = lo1 ? ia2CleSurvie(m0, mv.final, lo1) : [];
     while (k.length < 7) k.push(0);
     let expo = 0;
-    for (let t = 1; t <= 24; t++) if (mv.final[t] === 1) expo += danger[t];
+    for (let t = 1; t <= 24; t++) {
+      if (mv.final[t] !== 1) continue;
+      if (danger[t] < 0) danger[t] = ia2DangerFleche(th, t);
+      expo += danger[t];
+    }
     k[2] -= expo / K.POINTS_PAR_PLACE;
     const t = ia2Temps(mv.final, portee);
     k.push(garder ? t : -t);
@@ -617,6 +628,6 @@ function ia2ChoixTenir(v, K = IA2_K) {
 if (typeof module !== 'undefined') {
   module.exports = { IA2_K, IA2_JETS, ia2ValeurPoints, pointImportance, ia2BilanJet, ia2ScoreJetsAdverses, ia2ScoreCoup, ia2ChooseMove, ia2Meilleur,
     ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2CaseFaite, ia2ValeurCases, ia2ScorePleins,
-    ia2Hasard, ia2Portee, ia2Temps, ia2Danger, ia2PolitiqueRapide, ia2Simuler, ia2ValeurDepart, ia2StatsVides, ia2DecisionTrou,
+    ia2Hasard, ia2Portee, ia2Temps, ia2DangerFleche, ia2Danger, ia2PolitiqueRapide, ia2Simuler, ia2ValeurDepart, ia2StatsVides, ia2DecisionTrou,
     ia2EtatTenir, ia2JouerCoupTenir, ia2TenirJet, ia2ChoixTenir };
 }
