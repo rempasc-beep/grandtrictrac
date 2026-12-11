@@ -74,7 +74,7 @@ const IA2_K = {
      en deçà d'elle, sans les deux dames de chaque case du jan au plus grand v1 (seules ses dames
      en surnombre comptent). Une demi-case vaut C_DEMI_FAITE × min(soutien, N_SOUTIEN_DEMI) /
      N_SOUTIEN_DEMI : sans dame pour la couvrir, elle ne vaut rien. 0 : C_DEMI_FAITE toujours. */
-  N_SOUTIEN_DEMI: 2,
+  N_SOUTIEN_DEMI: 1,
   /* Prise du coin de repos par le coup (de lui-même ou par puissance). */
   BONUS_COIN: 4,
   /* Au jet suivant, un coup qui prend le coin ajoute ce bonus à sa valeur v2. */

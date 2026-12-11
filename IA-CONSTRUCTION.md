@@ -62,6 +62,15 @@ Score de cette partie : l'acquis du coup lui-même, plus l'espérance de v2 sur 
    - Sans ce terme, une case faite maintenant ôterait une occasion au jet suivant, et l'IA pourrait préférer garder une demi-case.
    - Le risque qu'une demi-case soit battue est déjà compté dans la partie 1.
    - **Soutien d'une demi-case** (`ia2SoutienDemi`). Une demi-case qu'aucune dame ne peut venir couvrir est hasardeuse. Ses dames de soutien sont nos dames sur les six flèches en deçà d'elle, sans les deux dames de chaque case du jan au plus grand v1 : les prendre romprait cette case, seules ses dames en surnombre comptent (talon compris). La demi-case vaut `C_DEMI_FAITE × min(soutien, N_SOUTIEN_DEMI) / N_SOUTIEN_DEMI` : rien sans soutien, `C_DEMI_FAITE` à partir de `N_SOUTIEN_DEMI` dames. Le calcul se fait avant et après le coup : un coup qui retire le soutien d'une demi-case déjà faite perd de sa valeur. Avec `N_SOUTIEN_DEMI` = 0, une demi-case vaut toujours `C_DEMI_FAITE`.
+     Matchs de la nouvelle IA contre elle-même sans soutien (`N_SOUTIEN_DEMI` = 0), 300 parties par réglage (60 avec la graine 11, puis 240 avec la graine 21 ; `node tools/match.js 240 nouvelle:N_SOUTIEN_DEMI=1 nouvelle:N_SOUTIEN_DEMI=0 21`) :
+
+     | `N_SOUTIEN_DEMI` | Parties gagnées | Écart de trous par partie |
+     |---|---|---|
+     | 1 | 52,7 % | +0,17 |
+     | 2 | 47,3 % | −0,14 |
+     | 3 | 47,0 % | −0,38 |
+
+     Tout est dans la marge d'erreur (environ ± 5,7 % et ± 0,8 trou) : aucun réglage ne se distingue nettement. On garde 1, le plus doux : seule une demi-case qu'aucune dame ne peut couvrir perd sa valeur. Sur les 64 positions de la référence des tests, 4 coups choisis changent, tous dans le jan de retour.
 4. **Coin de repos.**
    - Le coup qui le prend, de lui-même ou par puissance, reçoit `BONUS_COIN`, en plus de la case qu'il fait dans le grand jan.
    - Au jet suivant, s'il est vide, la valeur d'un coup qui le prend est augmentée de `BONUS_COIN_PROCHAIN`. Ce bonus s'ajoute à la valeur du coup (sa meilleure case ou demi-case) avant qu'on prenne le maximum sur les coups du jet.
@@ -76,7 +85,7 @@ Score de cette partie : l'acquis du coup lui-même, plus l'espérance de v2 sur 
 | `C_DEMI` | 0,5 |
 | `C_CASE_FAITE` | 3 |
 | `C_DEMI_FAITE` | 0,75 |
-| `N_SOUTIEN_DEMI` | 2 |
+| `N_SOUTIEN_DEMI` | 1 |
 | `BONUS_COIN` | 4 |
 | `BONUS_COIN_PROCHAIN` | 2,5 |
 
