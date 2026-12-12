@@ -1,1 +1,2 @@
 tests/reference/*.json linguist-generated=true
+cpp/tests/reference/*.json linguist-generated=true

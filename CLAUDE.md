@@ -25,3 +25,15 @@ Une optimisation ne doit faire échouer aucun test. L'ordre des coups renvoyés 
 compte : les politiques gloutonnes gardent le premier coup en cas d'égalité. Ne refaire la
 référence (`node tests/generer-reference.js`) que pour un changement de résultat voulu, après
 avoir vérifié les différences signalées, et le dire à l'utilisateur.
+
+## Portage C++
+
+`cpp/src` refait en C++ les règles et les IA, au bit près, pour les matchs rapides. Toute
+modification de `js/rules.js`, `js/ai.js`, `js/ia2.js` ou `tools/match.js` doit y être reportée
+(calculs en virgule flottante dans le même ordre), puis :
+
+    cmake --build cpp/build --config Release
+    ./cpp/build/Release/tests.exe
+
+Quand un résultat change volontairement, refaire d'abord `tests/reference` (voir plus haut), puis
+`node cpp/tests/generer-reference.js` (quelques minutes pour les matchs), et le dire à l'utilisateur.

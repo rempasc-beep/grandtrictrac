@@ -39,6 +39,20 @@ Aucune dépendance ni compilation : ouvrez `index.html` dans un navigateur.
 - `js/tuto.js` : tutoriel (textes des popups en français et en anglais, déclencheurs)
 - `js/ui.js` : tablier SVG et déroulement de la partie
 
+## Matchs rapides en C++
+
+`cpp/` porte en C++ les règles et les deux IA (`js/rules.js`, `js/ai.js`, `js/ia2.js`) ainsi que `tools/match.js`, sans interface, pour faire jouer les IA entre elles bien plus vite et régler les constantes de `IA2_K`. Les résultats sont ceux du JavaScript au bit près : mêmes coups, mêmes points, mêmes décisions de tenir. Il faut CMake 3.16 ou plus et un compilateur C++17 (Visual Studio 2019 ou plus récent, GCC, Clang) :
+
+    cmake -S cpp -B cpp/build
+    cmake --build cpp/build --config Release
+
+Les programmes sont dans `cpp/build/Release/` avec Visual Studio, dans `cpp/build/` sinon.
+
+- `match [parties=100] [joueurA=nouvelle] [joueurB=ancienne:2] [graine=1] [-j threads] [--paires] [--comme-js]` : mêmes joueurs et mêmes réglages que `node tools/match.js` (par exemple `match 1000 nouvelle:POIDS_PLEINS=0.5 nouvelle`). Les parties se répartissent sur tous les cœurs, chacune avec son propre hasard, tiré de la graine et de son numéro : le résultat ne dépend pas du nombre de threads. `--paires` donne le même hasard aux parties 2k et 2k+1, couleurs échangées, pour un écart moins dû aux dés. `--comme-js` rejoue exactement le match de `node tools/match.js` (un seul hasard, un seul thread).
+- `tests` : vérifie que le C++ calcule exactement ce que calcule le JavaScript, sur les références de `tests/reference` et sur celles de `cpp/tests/reference` (`Math.pow` de V8, constantes, ancienne IA, matchs entiers). Ces dernières se refont avec `node cpp/tests/generer-reference.js`.
+
+Sur un cœur, un coup de la nouvelle IA prend environ 13 fois moins de temps qu'avec node. Toute modification de `js/rules.js`, `js/ai.js`, `js/ia2.js` ou `tools/match.js` doit être reportée dans `cpp/src`, avec les calculs en virgule flottante dans le même ordre (et sans `/fp:fast`, `-ffast-math` ni `/arch:AVX2` avec Visual Studio 2019, qui changeraient les arrondis).
+
 ## Aperçu des indicateurs
 
 `python tools/apercu_indicateurs.py` photographie le tablier dans des positions de démonstration (dames battues par un dé, tout d'une, à faux, coin battu, jans de deux tables, de mézéas et de six tables, pleins, sortie, jan qui ne peut, jans optionnels, partie à écrire (fichet au-delà de douze trous, pavillon), et pour les écoles : fantômes des coups de l'ordinateur et du joueur, jeton ou fichet sélectionné, boutons et leur liseré…) et range une image par cas, plus une planche de toutes, dans `tools/apercu/`. On peut ne donner que certaines scènes : `python tools/apercu_indicateurs.py a-faux margot`, et `--lang en` met les étiquettes en anglais. Les scènes sont décrites dans `tools/scenes-indicateurs.js`. Il faut Python avec Pillow et Chrome ou Edge (ou un navigateur indiqué dans la variable `CHROME`).
