@@ -29,7 +29,7 @@ Limites : la répartition reflète le style de l'ancienne IA et mélange toutes 
 
 ## 2. Tenir compte des points de l'adversaire dans `pointImportance`
 
-Variante la plus simple, qui garde le grand saut au trou : mes points sont plus fragiles quand l'adversaire approche de 12.
+Variante la plus simple, qui garde le grand saut au trou : mes points sont plus fragiles quand l'adversaire approche de 12. (Écrit quand `PART_AVANT_TROU` valait 0,5, valeur des chiffres ci-dessous. Elle vaut 1 depuis, et il n'y a plus de saut au trou.)
 
 `V(p, q) = VALEUR_TROU × PART_AVANT_TROU × (p/12)^COURBURE × (1 − MENACE × (q/12)^COURBURE_MENACE)`
 

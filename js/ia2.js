@@ -37,8 +37,9 @@ const IA2_K = {
      Un trou en bredouille en vaut deux. */
   VALEUR_TROU: 12,
   /* Part de la valeur d'un trou déjà acquise juste avant de le marquer (à 11,99 points) :
-     le reste du trou est le saut obtenu en dépassant 12. */
-  PART_AVANT_TROU: 0.5,
+     le reste du trou est le saut obtenu en dépassant 12. Réglée par des matchs (voir
+     IA-CONSTRUCTION.md) : 1, pas de saut ; au-delà, 11,99 points vaudraient plus qu'un trou. */
+  PART_AVANT_TROU: 1,
   /* Courbure de la valeur des points en deçà de 12 : 1 linéaire, 2 quadratique… Plus elle est
      forte, moins les premiers points comptent par rapport à ceux qui approchent du trou. */
   COURBURE: 2,

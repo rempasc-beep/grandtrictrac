@@ -37,7 +37,7 @@ Hypothèse provisoire : le joueur qui fait un trou est supposé tenir. Il faudra
 | Constante | Valeur |
 |---|---|
 | `VALEUR_TROU` | 12 |
-| `PART_AVANT_TROU` | 0,5 |
+| `PART_AVANT_TROU` | 1 (0,5 avant le réglage par l'optimiseur, voir plus bas) |
 | `COURBURE` | 2 |
 | `BONUS_BREDOUILLE_PREMIER` | 1 |
 | `BONUS_BREDOUILLE_SECOND` | 2,5 |
@@ -130,6 +130,27 @@ Pour savoir si la partie 1 sous-estime les points loin du trou, on a fait varier
 | 1,5 | 0,75 | 65 % | +2,0 ± 2,0 |
 
 Aucune forme ne fait mieux que l'actuelle, dans la marge d'erreur : rien ne montre que la partie 1 est mal réglée. Le faible poids de la partie 1 par rapport à la partie 2 vient surtout de ce que les constantes de la partie 2 ont été choisies sans unité.
+
+### Réglage des constantes du choix du coup par l'optimiseur
+
+Ces matchs de 60 parties ne voyaient que des écarts de deux trous par partie. Les constantes du choix du coup ont ensuite été reprises une à une par l'optimiseur (`cpp/build/Release/optimiseur`, voir le README) :
+- **Méthode :** chaque constante a été divisée par deux, puis multipliée par deux si la division n'améliorait rien. Chaque variante jouait contre la meilleure version connue, par paires de parties, jusqu'à 600 parties. Tenir ou s'en aller y était remplacé par un départ tiré au hasard (probabilité 0,3).
+- **Journal :** tous les résultats sont dans `cpp/optimiseur-journal.txt`.
+
+Sur les 15 constantes, une seule variante a gagné : `PART_AVANT_TROU` = 1 au lieu de 0,5. Plusieurs autres perdent dans un sens et ne changent rien dans l'autre : `VALEUR_TROU`, `POIDS_PLEINS`, `VALEUR_RANG_1`, `C_CASE`, `C_CASE_FAITE`, `BONUS_BREDOUILLE_SECOND`. Elles sont sans doute près de leur meilleur réglage. Les bonus de bredouille et de coin, `COURBURE`, `C_DEMI` et `C_DEMI_FAITE` ne changent presque rien, même divisés ou doublés.
+
+`PART_AVANT_TROU` a été vérifiée ensuite avec la vraie décision de tenir, par des matchs de 4 000 parties par paires (`match --paires`) sur des dés neufs :
+
+| Match | Écart de trous par partie | Parties gagnées |
+|---|---|---|
+| 1 contre 0,5 | +0,45 ± 0,21 | 52,9 % |
+| 0,75 contre 1 | −0,16 ± 0,19 | 49,8 % |
+| 1, mais 0,5 pour la seule évaluation de tenir, contre 1 partout | +0,02 ± 0,02 | 50,1 % |
+
+- **Les points comptent pour leur pleine valeur.** À 11,99 points, on vaut déjà un trou : il n'y a plus de saut au passage du trou. Les points accumulés, ceux de l'adversaire et ceux qu'un trou adverse effacerait pèsent deux fois plus qu'avec 0,5 face aux pleins et aux bonus.
+- **1 est aussi une borne.** Au-delà, 11,99 points vaudraient plus qu'un trou, et faire un trou simple deviendrait une perte.
+- **Le gain vient du choix des coups.** La décision de tenir n'y est presque pas sensible : `V_DEPART`, remesuré avec 1, vaut 1,13 contre 1,15 avec 0,5, et on garde 1,3.
+- **Le premier test était gonflé.** L'optimiseur avait mesuré +0,94 pour 1 contre 0,5, mais c'était la variante la plus favorable parmi 30 tests. Rejoué sur des dés neufs, le même test donne +0,50.
 
 ### Poids des jans calculés avant le coup
 

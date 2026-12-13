@@ -1,0 +1,55 @@
+
+== Optimisation du 2026-12-13 00:48 ==
+s'en aller avec la probabilité 0.3 ; tests de 600 parties au plus, regard toutes les 40 parties (15 regards), confiance 0.95 : seuil |z| > 2.624 ; graine 1, 2 thread(s)
+constantes : VALEUR_TROU,PART_AVANT_TROU,COURBURE,BONUS_BREDOUILLE_PREMIER,BONUS_BREDOUILLE_SECOND,BONUS_DEBREDOUILLE,POIDS_PLEINS,VALEUR_RANG_1,VALEUR_RANG_2,C_CASE,C_DEMI,C_CASE_FAITE,C_DEMI_FAITE,BONUS_COIN,BONUS_COIN_PROCHAIN
+départ : IA2_K
+[1] VALEUR_TROU               12 -> 6        : 600 parties, écart -0.08 ± 0.60 trou/partie (z = -0.35), variante 49.8 %, pas de différence significative (127 s)
+[2] VALEUR_TROU               12 -> 24       : 280 parties, écart -1.10 ± 0.99 trou/partie (z = -2.92), variante 41.8 %, moins bonne (58 s)
+[3] PART_AVANT_TROU           0.5 -> 0.25     : 600 parties, écart -0.43 ± 0.50 trou/partie (z = -2.24), variante 48.5 %, pas de différence significative (141 s)
+[4] PART_AVANT_TROU           0.5 -> 1        : 320 parties, écart +0.94 ± 0.78 trou/partie (z = +3.17), variante 55.9 %, MEILLEURE, adoptée (73 s)
+    meilleure version : PART_AVANT_TROU=1
+[5] COURBURE                  2 -> 1        : 600 parties, écart +0.11 ± 0.61 trou/partie (z = +0.47), variante 50.2 %, pas de différence significative (162 s)
+[6] COURBURE                  2 -> 4        : 600 parties, écart -0.14 ± 0.61 trou/partie (z = -0.61), variante 49.5 %, pas de différence significative (154 s)
+[7] BONUS_BREDOUILLE_PREMIER  1 -> 0.5      : 600 parties, écart +0.18 ± 0.39 trou/partie (z = +1.23), variante 52.3 %, pas de différence significative (147 s)
+[8] BONUS_BREDOUILLE_PREMIER  1 -> 2        : 600 parties, écart -0.07 ± 0.52 trou/partie (z = -0.35), variante 49.5 %, pas de différence significative (149 s)
+[9] BONUS_BREDOUILLE_SECOND   2.5 -> 1.25     : 520 parties, écart -0.56 ± 0.50 trou/partie (z = -2.94), variante 46.3 %, moins bonne (117 s)
+[10] BONUS_BREDOUILLE_SECOND   2.5 -> 5        : 600 parties, écart -0.01 ± 0.55 trou/partie (z = -0.05), variante 49.8 %, pas de différence significative (140 s)
+[11] BONUS_DEBREDOUILLE        1.5 -> 0.75     : 600 parties, écart +0.07 ± 0.30 trou/partie (z = +0.57), variante 49.7 %, pas de différence significative (121 s)
+[12] BONUS_DEBREDOUILLE        1.5 -> 3        : 600 parties, écart -0.04 ± 0.38 trou/partie (z = -0.30), variante 49.8 %, pas de différence significative (124 s)
+[13] POIDS_PLEINS              3 -> 1.5      :  80 parties, écart -1.95 ± 1.91 trou/partie (z = -2.68), variante 38.8 %, moins bonne (15 s)
+[14] POIDS_PLEINS              3 -> 6        : 600 parties, écart +0.12 ± 0.62 trou/partie (z = +0.51), variante 51.7 %, pas de différence significative (34637 s)
+[15] VALEUR_RANG_1             1 -> 0.5      : 240 parties, écart -1.05 ± 1.04 trou/partie (z = -2.64), variante 42.5 %, moins bonne (64 s)
+[16] VALEUR_RANG_1             1 -> 2        : 600 parties, écart -0.05 ± 0.62 trou/partie (z = -0.23), variante 48.5 %, pas de différence significative (171 s)
+[17] VALEUR_RANG_2             0.25 -> 0.125    : 600 parties, écart -0.24 ± 0.59 trou/partie (z = -1.05), variante 48.8 %, pas de différence significative (174 s)
+[18] VALEUR_RANG_2             0.25 -> 0.5      : 600 parties, écart -0.18 ± 0.63 trou/partie (z = -0.74), variante 49.7 %, pas de différence significative (157 s)
+[19] C_CASE                    2 -> 1        : 120 parties, écart -1.77 ± 1.37 trou/partie (z = -3.39), variante 39.2 %, moins bonne (24 s)
+[20] C_CASE                    2 -> 4        : 600 parties, écart -0.52 ± 0.61 trou/partie (z = -2.20), variante 46.5 %, pas de différence significative (131 s)
+[21] C_DEMI                    0.5 -> 0.25     : 600 parties, écart +0.19 ± 0.50 trou/partie (z = +0.99), variante 53.5 %, pas de différence significative (147 s)
+[22] C_DEMI                    0.5 -> 1        : 600 parties, écart -0.21 ± 0.61 trou/partie (z = -0.91), variante 48.5 %, pas de différence significative (119 s)
+[23] C_CASE_FAITE              3 -> 1.5      : 600 parties, écart -0.65 ± 0.68 trou/partie (z = -2.51), variante 44.3 %, pas de différence significative (129 s)
+[24] C_CASE_FAITE              3 -> 6        : 600 parties, écart -0.59 ± 0.64 trou/partie (z = -2.44), variante 46.8 %, pas de différence significative (120 s)
+[25] C_DEMI_FAITE              0.75 -> 0.375    : 600 parties, écart -0.08 ± 0.64 trou/partie (z = -0.33), variante 48.5 %, pas de différence significative (162 s)
+[26] C_DEMI_FAITE              0.75 -> 1.5      : 600 parties, écart +0.06 ± 0.64 trou/partie (z = +0.25), variante 53.0 %, pas de différence significative (188 s)
+[27] BONUS_COIN                4 -> 2        : 600 parties, écart -0.26 ± 0.60 trou/partie (z = -1.13), variante 50.2 %, pas de différence significative (169 s)
+[28] BONUS_COIN                4 -> 8        : 600 parties, écart -0.15 ± 0.37 trou/partie (z = -1.09), variante 47.8 %, pas de différence significative (178 s)
+[29] BONUS_COIN_PROCHAIN       2.5 -> 1.25     : 600 parties, écart +0.12 ± 0.55 trou/partie (z = +0.58), variante 50.2 %, pas de différence significative (182 s)
+[30] BONUS_COIN_PROCHAIN       2.5 -> 5        : 600 parties, écart -0.17 ± 0.58 trou/partie (z = -0.77), variante 50.0 %, pas de différence significative (149 s)
+fin : 30 tests, 1 variante(s) adoptée(s), 640 min
+meilleure version : nouvelle:PART_AVANT_TROU=1
+
+== Optimisation du 2026-12-13 13:07 ==
+s'en aller avec la probabilité 0.3 ; tests de 600 parties au plus, regard toutes les 40 parties (15 regards), confiance 0.95 : seuil |z| > 2.624 ; graine 2, 2 thread(s)
+constantes : PART_AVANT_TROU
+départ : IA2_K
+[1] PART_AVANT_TROU           0.5 -> 0.25     : 160 parties, écart -1.06 ± 0.91 trou/partie (z = -3.06), variante 42.5 %, moins bonne (31 s)
+[2] PART_AVANT_TROU           0.5 -> 1        : 600 parties, écart +0.50 ± 0.58 trou/partie (z = +2.27), variante 54.2 %, pas de différence significative (125 s)
+fin : 2 tests, 0 variante(s) adoptée(s), 3 min
+meilleure version : IA2_K inchangé
+
+== Vérification de PART_AVANT_TROU=1 avec la vraie décision de tenir (2026-12-13) ==
+V_DEPART (50 000 simulations, node, graines 1 à 5) : 1.13 avec PART_AVANT_TROU=1, 1.15 avec IA2_K : constante 1.3 gardée
+match.exe 1000 nouvelle:PART_AVANT_TROU=1 nouvelle 1 -j 2 --paires : écart +0.18 ± 0.46 trou/partie (marge sans tenir compte des paires), 51.3 % des parties, 1779 départs sur 3726 décisions contre 1758 sur 3782 : pas de différence significative
+match.exe 4000 nouvelle:PART_AVANT_TROU=1 nouvelle 2 -j 2 --paires (dés neufs) : écart +0.45 ± 0.21 trou/partie (par paires, 2000 paires), 52.9 % ± 1.5 des parties, 6875 départs sur 14858 décisions contre 6688 sur 14532 : MEILLEURE, confirmée avec la vraie décision de tenir
+match.exe 4000 nouvelle:PART_AVANT_TROU=1,tenir.PART_AVANT_TROU=0.5 nouvelle:PART_AVANT_TROU=1 3 -j 2 --paires (ancienne valeur pour la seule évaluation de tenir) : écart +0.02 ± 0.02 trou/partie (par paires), 50.1 % des parties (74 trous d'écart sur 4000 parties), 6733 départs sur 14567 décisions contre 6711 sur 14542 : effet négligeable, le gain vient du choix des coups
+match.exe 4000 nouvelle:PART_AVANT_TROU=0.75 nouvelle:PART_AVANT_TROU=1 4 -j 2 --paires : écart -0.16 ± 0.19 trou/partie (par paires), 49.8 % des parties, 6811 départs sur 14791 décisions contre 6952 sur 14964 : pas de différence significative, tendance en faveur de 1
+=> PART_AVANT_TROU = 1 adoptée (0.25 << 0.5 < 0.75 <= 1 ; au-delà de 1, 11,99 points vaudraient plus qu'un trou)

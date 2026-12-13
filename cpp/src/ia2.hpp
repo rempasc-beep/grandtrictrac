@@ -16,7 +16,7 @@ inline bool jsVrai(double x) { return !(x == 0 || x != x); }
    Toutes sont des nombres à virgule, comme en JavaScript ; N_SURVIE doit être entier. */
 struct Ia2K {
   double VALEUR_TROU = 12;
-  double PART_AVANT_TROU = 0.5;
+  double PART_AVANT_TROU = 1;
   double COURBURE = 2;
   double BONUS_BREDOUILLE_PREMIER = 1;
   double BONUS_BREDOUILLE_SECOND = 2.5;
