@@ -12,13 +12,22 @@ namespace tt {
 
 /* Un joueur, d'après son nom dans tools/match.js : « ancienne:0 », « ancienne:1 », « ancienne:2 »
    (niveaux de js/ai.js), « ancienne:2+tenir » (l'ancienne IA avec la décision de tenir de la
-   nouvelle), « nouvelle », ou « nouvelle:POIDS_PLEINS=0.5,C_CASE=3 » (constantes de IA2_K changées). */
+   nouvelle), « nouvelle », ou « nouvelle:POIDS_PLEINS=0.5,C_CASE=3 » (constantes de IA2_K changées).
+   En C++ seulement : « tenir.X=v » ne change X que pour l'évaluation de tenir ou s'en aller, par
+   exemple « nouvelle:PART_AVANT_TROU=1,tenir.PART_AVANT_TROU=0.5 ». */
 struct Joueur {
   std::string nom;
   bool nouvelle = false;
   Ia2K K;              // nouvelle : ses constantes ; ancienne+tenir : IA2_K par défaut
+  /* nouvelle, si kTenirSepare : constantes de l'évaluation de tenir (« tenir.X=v » dans le nom) ;
+     le coup joué avant les simulations reste choisi avec K, comme dans la partie */
+  bool kTenirSepare = false;
+  Ia2K Ktenir;
   int niveau = 1;      // ancienne : niveau de js/ai.js
   bool tenir = false;  // ancienne : décision de tenir de la nouvelle IA
+  /* ≥ 0 : après un trou, s'en aller avec cette probabilité (tirée de hasardAller, voir jouerPartie)
+     au lieu de décider ; sert à l'optimiseur, pour des parties rapides. */
+  double probaAller = -1;
 };
 /* Lève std::invalid_argument si le nom n'est pas compris (constante inconnue, nombre illisible). */
 Joueur joueurDepuisNom(const std::string& nom);
@@ -34,8 +43,9 @@ struct TempsJoueur {
 };
 
 /* Une partie (partie() de tools/match.js) : joueurs[c] joue la couleur c, hasard donne les dés (et
-   le bruit du niveau facile). Remplit trous[Blanc, Vert] ; temps[c] reçoit les temps de joueurs[c]. */
-void jouerPartie(const Joueur* joueurs[2], Aleatoire& hasard, TempsJoueur* temps[2], int trous[2]);
+   le bruit du niveau facile). Remplit trous[Blanc, Vert] ; temps[c] reçoit les temps de joueurs[c].
+   hasardAller : tirages des joueurs à probaAller ≥ 0, à part pour ne pas déranger la suite des dés. */
+void jouerPartie(const Joueur* joueurs[2], Aleatoire& hasard, TempsJoueur* temps[2], int trous[2], Aleatoire* hasardAller = nullptr);
 
 /* Résultat d'un match de A contre B, et ses lignes dans le format de tools/match.js. */
 struct ResultatMatch {

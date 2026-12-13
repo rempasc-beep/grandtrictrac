@@ -40,6 +40,9 @@ target_include_directories(trictrac PUBLIC src)
 add_executable(match src/match.cpp)
 target_link_libraries(match PRIVATE trictrac Threads::Threads)
 
+add_executable(optimiseur src/optimiseur.cpp)
+target_link_libraries(optimiseur PRIVATE trictrac Threads::Threads)
+
 add_executable(tests tests/tests.cpp)
 target_link_libraries(tests PRIVATE trictrac Threads::Threads)
 target_compile_definitions(tests PRIVATE DOSSIER_DEPOT="${CMAKE_CURRENT_SOURCE_DIR}/..")

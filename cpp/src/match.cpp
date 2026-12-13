@@ -10,12 +10,15 @@
      --comme-js   un seul hasard pour tout le match, parties l'une après l'autre (un thread) :
                   mêmes résultats que node tools/match.js avec les mêmes arguments ;
      --paires     les parties 2k et 2k+1 ont le même hasard : mêmes dés au départ, couleurs
-                  échangées (moins de chance dans l'écart mesuré).
+                  échangées (moins de chance dans l'écart mesuré). Une ligne de plus donne
+                  l'écart de trous avec sa marge calculée par paires (la marge de la ligne
+                  habituelle, qui traite les parties comme indépendantes, est alors trop large).
    Sans --comme-js, chaque partie a son propre hasard, tiré de la graine et de son numéro : le
    résultat ne dépend pas du nombre de threads, mais diffère de celui de node tools/match.js. */
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -40,7 +43,23 @@ static uint64_t grainePartie(double g, uint64_t k) {
   return m.suivant();
 }
 
-static ResultatMatch matchParallele(int parties, const std::string& A, const std::string& B, double graine, int threads, bool paires) {
+/* Écart de trous par partie (A − B) et sa marge à 95 %, une observation par paire de parties
+   (2k, 2k+1), qui ont les mêmes dés : la chance des dés s'y annule en partie. */
+static std::string lignePaires(const std::vector<int>& trousA, const std::vector<int>& trousB) {
+  const int n = static_cast<int>(trousA.size()) / 2;
+  if (n < 2) return "écart de trous par partie, par paires : trop peu de paires";
+  std::vector<double> x(n);
+  double s = 0, s2 = 0;
+  for (int k = 0; k < n; k++) { x[k] = trousA[2 * k] - trousB[2 * k] + trousA[2 * k + 1] - trousB[2 * k + 1]; s += x[k]; }
+  const double moy = s / n;
+  for (int k = 0; k < n; k++) s2 += (x[k] - moy) * (x[k] - moy);
+  const double et = std::sqrt(s2 / (n - 1) / n);
+  return "écart de trous par partie, par paires : " + toFixed(moy / 2, 2) + " ± " + toFixed(1.96 * et / 2, 2) + " (" + std::to_string(n)
+    + " paires)";
+}
+
+static ResultatMatch matchParallele(int parties, const std::string& A, const std::string& B, double graine, int threads, bool paires,
+                                    std::string& ligneP) {
   const Joueur fa = joueurDepuisNom(A), fb = joueurDepuisNom(B);
   std::vector<int> trousA(parties), trousB(parties);
   std::vector<TempsJoueur> tempsA(threads), tempsB(threads);
@@ -72,6 +91,7 @@ static ResultatMatch matchParallele(int parties, const std::string& A, const std
   r.A = A; r.B = B;
   for (int i = 0; i < parties; i++) r.ajouterPartie(trousA[i], trousB[i]);
   for (int t = 0; t < threads; t++) { r.tA.ajouter(tempsA[t]); r.tB.ajouter(tempsB[t]); }
+  if (paires) ligneP = lignePaires(trousA, trousB);
   return r;
 }
 
@@ -102,9 +122,12 @@ int main(int argc, char** argv) {
   threads = std::min(threads, parties);
   try {
     const auto t0 = std::chrono::steady_clock::now();
-    const ResultatMatch r = commeJs ? matchCommeJs(parties, A, B, graine) : matchParallele(parties, A, B, graine, threads, paires);
+    std::string ligneP;
+    const ResultatMatch r = commeJs ? matchCommeJs(parties, A, B, graine) : matchParallele(parties, A, B, graine, threads, paires, ligneP);
     const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-    std::printf("%s\n%s\n%s\n%s\n", r.ligneGagne().c_str(), r.ligneEcart().c_str(), r.ligneTemps().c_str(), r.ligneTenir().c_str());
+    std::printf("%s\n%s\n", r.ligneGagne().c_str(), r.ligneEcart().c_str());
+    if (!ligneP.empty()) std::printf("%s\n", ligneP.c_str());
+    std::printf("%s\n%s\n", r.ligneTemps().c_str(), r.ligneTenir().c_str());
     std::printf("%d parties en %.1f s (%.2f s par partie, %d thread%s%s)\n", parties, s, s / parties, threads, threads > 1 ? "s" : "",
                 commeJs ? ", hasard de node tools/match.js" : paires ? ", parties par paires" : "");
   } catch (const std::exception& e) {

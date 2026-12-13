@@ -546,14 +546,15 @@ static double ia2TenirJet(const Etat& sT, int me, int premier, int j, const Ia2K
 
 /* Tenir ou s'en aller. st : l'état après que nous (me) avons marqué nos points du jet d1,d2
    (le trou est fait) ; ev : les événements du jet ; moves : nos coups légaux. */
-DecisionTrou ia2DecisionTrou(const Etat& st, int me, int d1, int d2, const Coups& moves, const Evenements& ev, const Ia2K& K) {
+DecisionTrou ia2DecisionTrou(const Etat& st, int me, int d1, int d2, const Coups& moves, const Evenements& ev, const Ia2K& K,
+                             const Ia2K* Kcoup) {
   DecisionTrou r{};
   /* Position de départ des simulations : st, plus les points de l'adversaire au jet (nous tenons). */
   Etat sT = st;
   sT.trouPending[0] = sT.trouPending[1] = 0;
   for (int i = 0; i < ev.n; i++) if (ev.e[i].who != me) addPoints(sT, ev.e[i].who, ev.e[i].pts);
   sT.trouPending[0] = sT.trouPending[1] = 0;
-  r.coup = moves.n ? ia2ChooseMove(sT, me, d1, d2, moves, K) : -1;
+  r.coup = moves.n ? ia2ChooseMove(sT, me, d1, d2, moves, Kcoup ? *Kcoup : K) : -1;
   /* notre coup ; après une sortie, la position repart du talon et nous rejetons */
   int premier = 1 - me;
   if (r.coup >= 0) {

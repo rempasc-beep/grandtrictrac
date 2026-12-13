@@ -254,6 +254,7 @@ La nouvelle décision gagne nettement, au-delà de la marge d'erreur. Elle s'en 
 
 - `node tools/ia2-exemples.js` : exemples chiffrés de `pointImportance` et du bilan d'un jet.
 - `node tools/match.js [parties] [joueurA] [joueurB] [graine]` : matchs sans interface, par exemple `node tools/match.js 100 nouvelle ancienne:2`.
+- `cpp/build/Release/optimiseur` : réglage des constantes du choix du coup, une à une, par des matchs en C++ (voir le README). Tenir ou s'en aller y est remplacé par un tirage. Le journal des résultats est complété à chaque test.
 - `node tools/survie-jan.js [décisions] [graine]` : exemple et chronométrage de la survie des jans.
 - `node tools/course-trou.js` : modèle de course au prochain trou (voir `IA-AMELIORATIONS.md`).
 - `node --test tests/*.test.js` : tests de non-régression des règles et de la nouvelle IA (environ 20 s). Ils comparent les coups légaux, les événements du jet, chaque partie du score, la survie, la politique rapide, des simulations, les décisions de tenir et une partie entière à une référence enregistrée (`tests/reference`). Une optimisation ne doit rien y changer. La référence se refait avec `node tests/generer-reference.js`, seulement pour un changement de résultat voulu et vérifié.

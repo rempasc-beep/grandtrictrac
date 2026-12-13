@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <cstring>
 #include <stdexcept>
+#include <utility>
+#include <vector>
 
 #include "ancienne.hpp"
 
@@ -31,6 +33,8 @@ Joueur joueurDepuisNom(const std::string& nom) {
   const std::string reste = dp == std::string::npos ? "" : nom.substr(dp + 1);
   if (nom.rfind("nouvelle", 0) == 0) {
     j.nouvelle = true;
+    static const std::string TENIR = "tenir.";
+    std::vector<std::pair<std::string, double>> pourTenir;   // appliquées après les autres, à Ktenir seule
     size_t debut = 0;
     while (debut <= reste.size()) {
       const size_t v = reste.find(',', debut);
@@ -39,11 +43,17 @@ Joueur joueurDepuisNom(const std::string& nom) {
         const size_t eg = kv.find('=');
         const std::string k = kv.substr(0, eg);
         const std::string val = eg == std::string::npos ? "" : kv.substr(eg + 1);
-        if (!changerIa2K(j.K, k, lireNombre(val, k))) throw std::invalid_argument("constante inconnue : " + k);
+        if (k.rfind(TENIR, 0) == 0) pourTenir.emplace_back(k.substr(TENIR.size()), lireNombre(val, k));
+        else if (!changerIa2K(j.K, k, lireNombre(val, k))) throw std::invalid_argument("constante inconnue : " + k);
       }
       if (v == std::string::npos) break;
       debut = v + 1;
     }
+    j.Ktenir = j.K;
+    for (const auto& [k, x] : pourTenir) {
+      if (!changerIa2K(j.Ktenir, k, x)) throw std::invalid_argument("constante inconnue : " + TENIR + k);
+    }
+    j.kTenirSepare = !pourTenir.empty();
     return j;
   }
   if (tete != "ancienne" || reste.empty()) throw std::invalid_argument("joueur inconnu : " + nom);
@@ -59,9 +69,16 @@ static int coupDuJoueur(const Joueur& j, const Etat& st, int me, int d1, int d2,
 }
 
 /* true : s'en aller. */
-static bool allerDuJoueur(const Joueur& j, const Etat& st, int me, int d1, int d2, const Coups& moves, const Evenements& ev) {
+static bool allerDuJoueur(const Joueur& j, const Etat& st, int me, int d1, int d2, const Coups& moves, const Evenements& ev,
+                          Aleatoire* hasardAller) {
+  if (j.probaAller >= 0) {
+    if (!hasardAller) throw std::invalid_argument(j.nom + " : probaAller sans hasardAller");
+    return (*hasardAller)() < j.probaAller;
+  }
   if (j.nouvelle) {
-    return jsVrai(j.K.DECISION_TENIR) ? !ia2DecisionTrou(st, me, d1, d2, moves, ev, j.K).tenir : aiTrouDecision(st, me, true);
+    if (!jsVrai(j.K.DECISION_TENIR)) return aiTrouDecision(st, me, true);
+    return j.kTenirSepare ? !ia2DecisionTrou(st, me, d1, d2, moves, ev, j.Ktenir, &j.K).tenir
+                          : !ia2DecisionTrou(st, me, d1, d2, moves, ev, j.K).tenir;
   }
   return j.tenir ? !ia2DecisionTrou(st, me, d1, d2, moves, ev, Ia2K{}).tenir : aiTrouDecision(st, me, true);
 }
@@ -71,7 +88,7 @@ static double msDepuis(Horloge::time_point t0) {
   return std::chrono::duration<double, std::milli>(Horloge::now() - t0).count();
 }
 
-void jouerPartie(const Joueur* joueurs[2], Aleatoire& hasard, TempsJoueur* temps[2], int trous[2]) {
+void jouerPartie(const Joueur* joueurs[2], Aleatoire& hasard, TempsJoueur* temps[2], int trous[2], Aleatoire* hasardAller) {
   Etat st = newState();
   Coups moves;
   Evenements ev;
@@ -88,7 +105,7 @@ void jouerPartie(const Joueur* joueurs[2], Aleatoire& hasard, TempsJoueur* temps
     if (st.trouPending[me]) {
       st.trouPending[me] = 0;
       const auto t0 = Horloge::now();
-      const bool aller = allerDuJoueur(*joueurs[me], st, me, d1, d2, moves, ev);
+      const bool aller = allerDuJoueur(*joueurs[me], st, me, d1, d2, moves, ev, hasardAller);
       temps[me]->trouMs += msDepuis(t0);
       temps[me]->trouN++;
       if (aller) {

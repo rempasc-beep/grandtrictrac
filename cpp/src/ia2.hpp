@@ -79,7 +79,9 @@ double ia2Simuler(const Etat& st0, int me, int premier, const Ia2K& K, Mulberry3
                   StatsTenir* stats = nullptr, double poids = 1);
 double ia2ValeurDepart(const Ia2K& K, int n = 5000, double graine = 7);
 
-/* Tenir ou s'en aller (ia2DecisionTrou). coup : indice dans moves, -1 s'il n'y en a pas. */
+/* Tenir ou s'en aller (ia2DecisionTrou). coup : indice dans moves, -1 s'il n'y en a pas.
+   Kcoup (C++ seulement, pour les matchs) : constantes du choix du coup joué avant les simulations,
+   si elles diffèrent de K, qui sert alors à la seule évaluation de tenir. */
 struct DecisionTrou {
   bool tenir;
   double delta, vTenir;
@@ -87,6 +89,7 @@ struct DecisionTrou {
   Etat apres;
   StatsTenir stats;
 };
-DecisionTrou ia2DecisionTrou(const Etat& st, int me, int d1, int d2, const Coups& moves, const Evenements& ev, const Ia2K& K);
+DecisionTrou ia2DecisionTrou(const Etat& st, int me, int d1, int d2, const Coups& moves, const Evenements& ev, const Ia2K& K,
+                             const Ia2K* Kcoup = nullptr);
 
 }  // namespace tt
