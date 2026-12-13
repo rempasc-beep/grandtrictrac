@@ -175,4 +175,4 @@ while (n < N) {
 }
 temps.sort((a, b) => a - b);
 console.log(`\nnouvelle/ancienne : ${Object.entries(tab).map(([k, v]) => `${k} ${v}`).join(', ')}`);
-console.log(`temps par décision : médian ${temps[temps.length >> 1].toFixed(0)} ms, moyen ${(temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(0)} ms, pire ${temps[temps.length - 1].toFixed(0)} ms`);
+if (temps.length) console.log(`temps par décision : médian ${temps[temps.length >> 1].toFixed(0)} ms, moyen ${(temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(0)} ms, pire ${temps[temps.length - 1].toFixed(0)} ms`);

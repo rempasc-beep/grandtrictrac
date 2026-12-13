@@ -196,7 +196,7 @@ Ces facteurs ne sont pas indépendants. Sa barrière s'ouvre à mesure qu'il ava
 - dans la simulation, un joueur qui fait un trou tient toujours ;
 - valeur finale = 12 × (nos trous − ses trous) + V(nos points) − V(ses points).
 
-La fin de la relevée est l'horizon naturel : après la première sortie, les deux branches de la décision se rejoignent, à leurs points près. Un horizon court se trompe nettement. Dans la scène A ci-dessous, Δ vaut +47 sur 8 tours, quand le coin battu et le plein conservé rapportent encore, puis −59 sur 24 tours, quand l'enfilade est venue.
+La fin de la relevée est l'horizon naturel : après la première sortie, les deux branches de la décision se rejoignent, à leurs points près. Un horizon court se trompe nettement. Dans la scène A ci-dessous, Δ vaut +47 sur 8 tours, quand le coin battu et le plein conservé rapportent encore, puis −58 sur 24 tours, quand l'enfilade est venue.
 
 L'objection faite aux modèles de course (`IA-AMELIORATIONS.md`, §3 et §4) ne vaut pas ici. Ils comptaient l'avenir dans le choix du coup, ce qui faussait ce choix. La décision de tenir porte justement sur l'avenir, et elle se prend à part du choix du coup.
 
@@ -228,16 +228,16 @@ Sans l'exposition, les dames simulées laissaient trop de demi-cases à battre. 
 
 | Scène | Δ | Nouvelle | Ancienne règle |
 |---|---|---|---|
-| A. Grand jan plein, petit jan passé, 97 flèches d'avance, ses jans fermés | −93 | s'en aller | tenir |
-| A2. Même position, doublet de 6, 8 points de reste | −103 | s'en aller | tenir |
-| B. Petit jan plein en début de relevée, trois dames de réserve au talon | +19 | tenir | tenir |
-| C. Son petit jan est plein, le nôtre est loin | −4 | s'en aller | s'en aller |
-| D. Jan de retour plein, l'adversaire loin derrière | +2 | tenir | tenir |
+| A. Grand jan plein, petit jan passé, 97 flèches d'avance, ses jans fermés | −85 | s'en aller | tenir |
+| A2. Même position, doublet de 6, 8 points de reste | −105 | s'en aller | tenir |
+| B. Petit jan plein en début de relevée, trois dames de réserve au talon | +17 | tenir | tenir |
+| C. Son petit jan est plein, le nôtre est loin | +3 | tenir | s'en aller |
+| D. Jan de retour plein, l'adversaire loin derrière | +4 | tenir | tenir |
 | E. Grand jan plein, adversaire au même stade | −3 | s'en aller | tenir |
 
-Dans la scène A, la simulation donne, jusqu'à la fin de la relevée : pour lui, 45 points de jan qui ne peut et 52 de pleins ; pour nous, 20 de pleins. Sa barrière du grand jan ne s'ouvre qu'après 21 de ses jets en moyenne.
+Dans la scène A, la simulation donne, jusqu'à la fin de la relevée : pour lui, 44 points de jan qui ne peut et 50 de pleins ; pour nous, 19 de pleins. Sa barrière du grand jan ne s'ouvre qu'après 21,5 de ses jets en moyenne.
 
-Sur 40 décisions tirées de parties de l'ancienne IA, la nouvelle décision s'en va 13 fois et l'ancienne règle 5 fois. Elles ne s'accordent que sur 28 décisions. Presque tous les désaccords sont des départs de la nouvelle avec un grand jan plein, 16 à 23 flèches d'avance, et un grand jan adverse encore faisable pendant 3 à 7 de ses jets.
+Sur 40 décisions tirées de parties de l'ancienne IA, la nouvelle décision s'en va 14 fois et l'ancienne règle 5 fois. Elles ne s'accordent que sur 27 décisions. Sur les 13 désaccords, la nouvelle s'en va 11 fois : 8 fois en milieu de relevée, avec 13 à 36 flèches d'avance et un grand jan adverse encore faisable pendant 3 à 12 de ses jets ; 3 fois en fin de relevée, quand il ne reste à l'adversaire que 6 à 11 jets en moyenne. Elle tient 2 fois en début de relevée, quand le grand jan adverse reste faisable pendant 13 à 16 de ses jets.
 
 ### Matchs
 
