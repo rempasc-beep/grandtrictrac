@@ -96,6 +96,31 @@ Probabilité que le jan soit plein, ou encore faisable (`canStillFill`), après 
 - **Calcul** : mémoïsation sur la position. La survie ne se calcule qu'une fois par décision, dans la position avant le coup. Au dernier jet, il suffit de savoir si un coup garde le jan faisable ; et si la marge la plus faible de `canStillFill` vaut au moins 2, tout coup le garde (chaque dé fait passer au plus une dame au-delà d'une flèche, et un doublet ne se joue que deux fois).
 - **Coût de la survie seule** (`node tools/survie-jan.js`, petit et grand jan pour tous les coups candidats d'une décision) : avec n = 3, environ 180 ms en moyenne par décision, 520 ms pour 90 % des décisions, 1,3 s au pire ; avec n = 2, 10 ms en moyenne et 60 ms au pire ; avec 2 puis 3 si besoin, 1 ms en médiane, 120 ms en moyenne, 1,2 s au pire.
 
+### Essai abandonné : potentiel de remplissage
+
+Une seconde estimation des occasions que mesure le jet suivant (cases du jan, prise du coin), sans jouer de coup et sans se limiter à un jet, a été essayée puis retirée.
+- **Calcul :** dans la position après le coup, et pour le seul jan principal (le plus grand v1).
+  - **Cibles :** ses flèches vides ou à une dame, que l'adversaire ne ferme pas.
+  - **Sources :** les flèches qui peuvent donner une dame sans rien défaire. Dans le jan d'avant, toute flèche garnie, mais à trois dames s'il est plein. Dans le jan lui-même, toute flèche à trois dames ou plus.
+  - **Valeur d'une source :** si elle atteint k cibles d'un seul dé, 1 + r + … + r^(k−1), avec r = 0,5. On comptait par source : une variante par cible (valeur décroissante du nombre de sources qui l'atteignent) avait été écartée.
+  - **Coin de repos vide :** ses sources sont les flèches 6 à 11, avec les règles du grand jan. Il ne comptait qu'avec deux sources au moins, chacune valant 1. Il était aussi une cible du grand jan quand celui-ci était le jan principal.
+  - **Unité :** `C_CASE` × v1 × (sources du jan) + `BONUS_COIN_PROCHAIN` × (sources du coin).
+- **Mélange :** le jet suivant (cases et bonus du coin au jet suivant) recevait le poids 1 − a, le potentiel le poids a × 0,2. Le facteur 0,2 égalisait les écarts types entre coups d'une même décision : 0,30 pour le jet suivant, 1,48 pour le potentiel brut, sur environ 1 770 décisions tirées de parties (graines 5 et 9).
+- **Les deux termes disaient peu la même chose :** leur corrélation entre coups d'une même décision n'était que de 0,35, et seuls, ils préféraient le même coup dans 27 % des décisions où les deux variaient. Le coup choisi changeait dans 8 % des décisions à a = 0,25, et 28 % à a = 1.
+
+Chaque version a joué 1 000 parties par paires contre la version sans potentiel, graine 1001 (`match 1000 … nouvelle 1001 --paires`) :
+
+| a (part du potentiel) | Écart de trous par partie | Parties gagnées | Temps par coup |
+|---|---|---|---|
+| 0,25 | +0,03 ± 0,44 | 50,4 % | inchangé |
+| 0,5 | −0,24 ± 0,44 | 48,6 % | inchangé |
+| 0,75 | −0,57 ± 0,43 | 45,5 % | inchangé |
+| 1 | −1,24 ± 0,47 | 42,9 % | 3,0 ms contre 4,5 ms |
+
+- **Plus le potentiel pèse, plus on perd.** La baisse est régulière : seul, il coûte plus d'un trou par partie. À 0,25, il ne change rien de mesurable.
+- **Seul, il rendait l'IA plus rapide d'un tiers**, le jet suivant n'étant plus calculé, mais ce gain ne compense pas la perte.
+- **Le code a été retiré.**
+
 ### Poids de la partie 2
 
 `POIDS_PLEINS` multiplie la partie 2 dans le score d'un coup. Il a été réglé par des matchs de 60 parties contre l'ancienne IA au niveau 2 (`node tools/match.js 60 nouvelle:POIDS_PLEINS=… ancienne:2 11`) :
