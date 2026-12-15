@@ -104,8 +104,8 @@ const TUTO_TXT = {
       "Contre-jan, au profit de l'adversaire, si son coin est occupé." },
     'six-tables': { t: 'Jan de six tables', a: 'jans',
       c: o => (o.vous ? 'Vous faites un jan de six tables.' : "L'ordinateur fait un jan de six tables."), x:
-      'Au troisième jet de la relevée, les six dés des trois premiers jets ont fait 1, 2, 3, 4, 5 et 6 : ' +
-      '<b>jan de six tables</b>, 4 points, quel que soit le coup joué.' },
+      'Au troisième jet de la relevée, quatre dames abattues chacune sur une des six premières flèches, ' +
+      'et les dés permettent d\'abattre une dame sur chacune des deux autres : <b>jan de six tables</b>, 4 points, quel que soit le coup joué.' },
     'plein': { t: 'Remplir un jan', a: 'jans',
       c: o => (o.vous ? `Vous pouvez remplir votre ${o.jan}.` : `L'ordinateur peut remplir son ${o.jan}.`), x:
       'Un jan est <b>plein</b> quand ses six flèches portent chacune au moins deux dames. Le remplir vaut 4 points ' +
@@ -283,8 +283,8 @@ const TUTO_TXT = {
       '(6 for double ace). A contre-jan, for the opponent, if their coin is taken.' },
     'six-tables': { t: 'Jan de six tables', a: 'jans',
       c: o => (o.vous ? 'You make a jan de six tables.' : 'The computer makes a jan de six tables.'), x:
-      'On the third roll of the relevée, the six dice of the first three rolls have shown 1, 2, 3, 4, 5 and 6: ' +
-      '<b>jan de six tables</b>, 4 points, whatever move is played.' },
+      'On the third roll of the relevée, four dames have been brought down each onto one of the first six flèches, ' +
+      'and the dice can bring a dame down onto each of the other two: <b>jan de six tables</b>, 4 points, whatever move is played.' },
     'plein': { t: 'Filling a jan', a: 'jans',
       c: o => (o.vous ? `You can fill your ${o.jan}.` : `The computer can fill its ${o.jan}.`), x:
       'A jan is <b>plein</b> when each of its six flèches holds at least two dames. Filling it is worth 4 points ' +

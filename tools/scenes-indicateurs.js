@@ -30,7 +30,7 @@ const SCENES = {
   'contre-deux-tables': { t: 'Contre-jan de deux tables : coin adverse pris (Blanc, 6-4)', me: 0, d: [6, 4], w: { 1: 13, 6: 1, 9: 1 }, k: { 13: 2 } },
   'mezeas': { t: 'Jan de mézéas (Blanc, 4-1)', me: 0, d: [4, 1], w: { 1: 13, 12: 2 }, k: {} },
   'contre-mezeas': { t: 'Contre-jan de mézéas : coin adverse pris (Blanc, 4-1)', me: 0, d: [4, 1], w: { 1: 13, 12: 2 }, k: { 13: 2 } },
-  'six-tables': { t: 'Jan de six tables : 1-2, 3-4 puis 5-6 (Blanc)', me: 0, d: [5, 6], w: { 1: 11, 3: 1, 4: 1, 5: 1, 8: 1 }, k: {}, lances: [1, 2, 3, 4] },
+  'six-tables': { t: 'Jan de six tables : 1-2, 3-4 puis 5-6 (Blanc)', me: 0, d: [5, 6], w: { 1: 11, 2: 1, 3: 1, 4: 1, 5: 1 }, k: {}, lances: [1, 2, 3, 4] },
   /* pleins */
   'plein-petit-jan': { t: 'Plein du petit jan, deux manières (Blanc, 5-2)', me: 0, d: [5, 2], w: { 1: 5, 2: 2, 3: 2, 4: 3, 5: 2, 6: 1 }, k: {} },
   'plein-grand-jan': { t: 'Plein du grand jan (Blanc, 3-1)', me: 0, d: [3, 1], w: { 1: 3, 7: 3, 8: 2, 9: 2, 10: 1, 11: 2, 12: 2 }, k: {} },
