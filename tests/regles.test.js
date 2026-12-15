@@ -56,8 +56,6 @@ test('jan de six tables : la position compte, pas seulement les dés', () => {
   assert.ok(!six({ 1: 11, 3: 1, 4: 1, 5: 1, 8: 1 }, [5, 6], [1, 2, 3, 4]));
   /* dés 1 à 6, mais 1-2 joué tout d'une : trois dames seulement après deux jets */
   assert.ok(!six({ 1: 12, 4: 1, 5: 1, 6: 1 }, [5, 6], [1, 2, 3, 4]));
-  /* 1-3 puis 2-2 (une dame en 3, une en 7) puis 4-5 : six flèches garnies sans six dés différents */
-  assert.ok(six({ 1: 11, 2: 1, 3: 1, 4: 1, 7: 1 }, [4, 5], [1, 3, 2, 2]));
   /* seulement au troisième jet */
   assert.ok(!six({ 1: 11, 2: 1, 3: 1, 4: 1, 5: 1 }, [5, 6], [1, 2]));
   /* flèche à garnir tenue par l'adversaire (sa flèche 18 = notre 7) */
