@@ -598,13 +598,15 @@ void rollEvents(const Etat& st, int me, int d1, int d2, const Coups* moves, Even
     if (thAt(ADV_COIN) == 0) nouvelEvenement(ev, MEZEAS, me, me, pts);
     else nouvelEvenement(ev, CONTRE_MEZEAS, opp, me, pts);
   }
-  /* Jan de six tables : au troisième jet de la relevée, les six dés des trois premiers
-     jets font 1, 2, 3, 4, 5 et 6. */
-  if (st.nLances[me] == 4) {
-    int vus = 0;
-    for (int i = 0; i < 4; i++) vus |= 1 << st.lances[me][i];
-    vus |= 1 << d1; vus |= 1 << d2;
-    if (vus == 0x7E) nouvelEvenement(ev, SIX, me, me, 4);
+  /* Jan de six tables : au troisième jet de la relevée, quatre dames abattues chacune sur
+     une flèche différente des six premières (2 à 7), les onze autres au talon, et le jet
+     permet d'abattre une dame sur chacune des deux flèches restantes. */
+  if (st.nLances[me] == 4 && !dbl && m[TALON] == 11) {
+    bool six = true;
+    for (int t = 2; t <= 7 && six; t++) {
+      six = t == TALON + d1 || t == TALON + d2 ? m[t] == 0 && thAt(t) == 0 : m[t] == 1;
+    }
+    if (six) nouvelEvenement(ev, SIX, me, me, 4);
   }
   /* Pleins : une fois par manière de remplir */
   PleinWay ways[NB_JANS];

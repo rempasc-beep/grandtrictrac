@@ -465,10 +465,17 @@ function rollEvents(st, me, d1, d2, moves) {
     if (thAt(ADV_COIN) === 0) ev.push({ kind: 'mezeas', who: me, by: me, pts });
     else ev.push({ kind: 'contre-mezeas', who: opp, by: me, pts });
   }
-  /* Jan de six tables : au troisième jet de la relevée, les six dés des trois premiers
-     jets font 1, 2, 3, 4, 5 et 6. Il se marque par puissance, quel que soit le coup joué. */
-  const l = st.lances[me];
-  if (l.length === 4 && new Set([...l, d1, d2]).size === 6) ev.push({ kind: 'six', who: me, by: me, pts: 4 });
+  /* Jan de six tables : au troisième jet de la relevée, quatre dames abattues chacune sur
+     une flèche différente des six premières (2 à 7), les onze autres au talon, et le jet
+     permet d'abattre une dame sur chacune des deux flèches restantes. Il se marque par
+     puissance, quel que soit le coup joué (jamais par doublet : les deux flèches diffèrent). */
+  if (st.lances[me].length === 4 && !dbl && m[TALON] === 11) {
+    let six = true;
+    for (let t = 2; t <= 7 && six; t++) {
+      six = t === TALON + d1 || t === TALON + d2 ? m[t] === 0 && thAt(t) === 0 : m[t] === 1;
+    }
+    if (six) ev.push({ kind: 'six', who: me, by: me, pts: 4 });
+  }
   /* Pleins : une fois par manière de remplir */
   for (const { jan, n } of pleinWays(st, me, d1, d2, moves)) {
     ev.push({ kind: 'plein', who: me, by: me, pts: n * (dbl ? 6 : 4), jan, n });
