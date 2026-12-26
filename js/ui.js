@@ -1322,6 +1322,7 @@ function aiDone() {
 /* rollNow : le joueur vient de cliquer sur les dés, son jet suit aussitôt */
 function endTurn(rollNow) {
   journalFermer();   // tour terminé : inscrit au journal (js/journal.js)
+  arreterEnfilade(false);
   G.hintsOn = false;
   G.mark = null; G.decl = null; G.pick = null;
   const me = G.turn, st = G.st;
@@ -1355,6 +1356,7 @@ function doAller(c, vu) {
   G.pause = null; G.okCallback = null;
   journalFermer({ aller: c });   // avant que la relevée ne remette les dames au talon
   if (st.ecrire && marqueFini(st.trous)) { finMarque(c); return; }
+  arreterEnfilade(true);
   st.releve++;
   st.points = [0, 0];
   st.bredouille = [false, false];
@@ -2071,26 +2073,54 @@ function renderAll() {
 /* ---------- Trous marqués : annonce et enfilade ----------
    Quand des trous sont marqués, un petit texte dit qui en marque combien : en titre de la fenêtre
    « tenir ou s'en aller » si elle s'ouvre, sinon en haut du tablier pendant trois secondes.
-   Enfilade : trois trous ou plus marqués par un joueur sans que l'autre en marque entre-temps ;
-   chaque nouvelle marque du même joueur la fait monter d'un cran (continue, persiste, totale).
-   st.enfilade : { c, n : trous de la série, k : marques depuis qu'elle a atteint trois trous }. */
-const ANNONCE_MS = 3000;
+   Enfilade : cinq trous ou plus marqués par un joueur sans que l'autre en marque entre-temps, comptés
+   à partir du premier trou marqué avec son grand jan plein (sur la position du jet, avant de jouer).
+   Le compte s'arrête dès que trois flèches au moins de ce grand jan sont vides à la fin d'un tour,
+   ou que la relevée finit. Elle n'est annoncée qu'une fois.
+   st.enfilade : { c, n : trous de la série, dite : l'enfilade a été déclarée }. */
+const ANNONCE_MS = 3000, ENFILADE_TROUS = 5, ENFILADE_VIDES = 3;
 let annonceVu = { st: null, trous: [0, 0] }, annoncePrevue = false;
+/* vu : trous déjà comptés pour l'enfilade ; aDire : joueur dont l'enfilade reste à annoncer */
+let enfiladeVu = { st: null, trous: [0, 0], aDire: null };
+/* Compte dans l'enfilade les trous marqués depuis le dernier appel. */
+function compterEnfilade() {
+  const st = G.st;
+  if (enfiladeVu.st !== st) { enfiladeVu = { st, trous: st.trous.slice(), aDire: null }; return; }   // nouvelle partie, reprise
+  for (const c of [G.ai, G.human]) {
+    const d = st.trous[c] - enfiladeVu.trous[c];
+    let e = st.enfilade;
+    if (d < 0 && e && e.c === c) {   // marque rectifiée (école)
+      e.n += d;
+      if (e.n <= 0) st.enfilade = null;
+    }
+    if (d <= 0) continue;
+    if (!e || e.c !== c) e = st.enfilade = isPlein(G.turnStart.b[c], 'grand') ? { c, n: 0, dite: false } : null;
+    if (!e) continue;
+    e.n += d;
+    if (e.n >= ENFILADE_TROUS && !e.dite) { e.dite = true; enfiladeVu.aDire = c; }
+  }
+  enfiladeVu.trous = st.trous.slice();
+}
+/* Fin d'un tour ou d'une relevée : l'enfilade s'arrête si le grand jan de son joueur est défait.
+   (Pas pendant le coup, qui peut encore être annulé.) */
+function arreterEnfilade(finReleve) {
+  compterEnfilade();
+  const st = G.st, e = st.enfilade;
+  if (e && (finReleve || JANS.grand.filter(p => st.b[e.c][p] === 0).length >= ENFILADE_VIDES)) st.enfilade = null;
+}
 /* Texte des trous marqués depuis la dernière annonce ('' : aucun) ; met l'enfilade à jour. */
 function annonceTrous() {
   const st = G.st;
   if (!st) return '';
+  compterEnfilade();
   if (annonceVu.st !== st) { annonceVu = { st, trous: st.trous.slice() }; return ''; }   // nouvelle partie, reprise
   const msgs = [];
   for (const c of [G.ai, G.human]) {
-    const d = st.trous[c] - annonceVu.trous[c], e = st.enfilade;
-    if (d < 0 && e && e.c === c) e.n = Math.max(0, e.n + d);   // marque rectifiée (école)
+    const d = st.trous[c] - annonceVu.trous[c];
     if (d <= 0) continue;
-    if (e && e.c === c) e.n += d; else st.enfilade = { c, n: d, k: 0 };
-    const E = st.enfilade;
-    if (E.n >= 3) E.k++;
-    msgs.push(t('trousMarques', c === G.human, d) + (E.k ? ' ' + t('enfilade', E.k) : ''));
+    msgs.push(t('trousMarques', c === G.human, d) + (enfiladeVu.aDire === c ? ' ' + t('enfilade') : ''));
   }
+  enfiladeVu.aDire = null;
   annonceVu.trous = st.trous.slice();
   return msgs.join(' ');
 }
@@ -2346,8 +2376,8 @@ function lireEtat(s, partie, opts) {
   st.premierTrou = s.premierTrou === WHITE || s.premierTrou === BLACK ? s.premierTrou : null;
   st.ecrire = partie.mode === 'ecrire';
   st.affilee = pair(s.affilee) ? s.affilee.map(Boolean) : st.trous.map((n, c) => n > 0 && st.trous[1 - c] === 0);
-  const e = s.enfilade, num = n => Number.isInteger(n) && n >= 0;
-  st.enfilade = e && (e.c === WHITE || e.c === BLACK) && num(e.n) && num(e.k) ? { c: e.c, n: e.n, k: e.k } : null;
+  const e = s.enfilade;   // sans « dite » : ancienne sauvegarde, comptée autrement
+  st.enfilade = e && (e.c === WHITE || e.c === BLACK) && Number.isInteger(e.n) && e.n > 0 && typeof e.dite === 'boolean' ? { c: e.c, n: e.n, dite: e.dite } : null;
   return st;
 }
 /* Étape enregistrée par saveEtape, relue et vérifiée ; null si elle est illisible. */

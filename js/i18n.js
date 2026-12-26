@@ -47,9 +47,9 @@ const I18N = {
     close: 'Fermer', help: 'Aide',
     aller: "S'en aller", tenir: 'Tenir',
     /* trous marqués (fenêtre « tenir ou s'en aller », ou petit texte en haut du tablier) ;
-       enfilade : trois trous ou plus d'un joueur sans que l'autre en marque, k : marques depuis */
+       enfilade : voir compterEnfilade (js/ui.js) */
     trousMarques: (vous, n) => vous ? `Vous marquez ${plural(n, 'trou')}.` : `L'ordinateur marque ${plural(n, 'trou')}.`,
-    enfilade: k => ["C'est l'enfilade !", "L'enfilade continue !", "L'enfilade persiste !", "L'enfilade est totale !"][Math.min(k, 4) - 1],
+    enfilade: "C'est l'enfilade !",
     seeBoard: 'Voir le tablier', newGame: 'Nouvelle partie',
     victory: 'Victoire !', defeat: 'Défaite…',
     youWin: score => 'Vous gagnez ' + score, aiWins: score => "L'ordinateur gagne " + score,
@@ -208,7 +208,7 @@ const I18N = {
     close: 'Close', help: 'Help',
     aller: "S'en aller", tenir: 'Tenir',
     trousMarques: (vous, n) => vous ? `You mark ${plural(n, 'trou')}.` : `The computer marks ${plural(n, 'trou')}.`,
-    enfilade: k => ["It's the enfilade!", 'The enfilade goes on!', 'The enfilade persists!', 'The enfilade is total!'][Math.min(k, 4) - 1],
+    enfilade: "It's the enfilade!",
     seeBoard: 'View the tablier', newGame: 'New game',
     victory: 'Victory!', defeat: 'Defeat…',
     youWin: score => 'You win ' + score, aiWins: score => 'The computer wins ' + score,
