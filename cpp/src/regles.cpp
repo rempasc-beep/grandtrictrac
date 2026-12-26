@@ -200,9 +200,10 @@ void genMoves(const Etat& st, int me, int d1, int d2, Coups& res) {
         const int t2 = dest(f2, b, false, take, leave);
         if (!t2) continue;
         if (take && t2 != COIN && f2 != COIN) continue;
-        any = true;
-        /* le coup ne peut pas finir sur une prise ou un abandon du coin à moitié faits */
+        /* le coup ne peut pas finir sur une prise ou un abandon du coin à moitié faits :
+           ce second pas est alors illégal, et le premier dé peut rester seul jouable */
         if ((t2 == COIN && m[COIN] == 0) || (f2 == COIN && m[COIN] == 2)) continue;
+        any = true;
         m[f2]--; if (t2 == OFF) off++; else m[t2]++;
         Coup& c = res.c[res.n++];
         std::memcpy(c.final, m, 25);

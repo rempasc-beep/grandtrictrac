@@ -74,6 +74,19 @@ test('prise du coin par puissance, seulement quand la prise naturelle est imposs
   assert.ok(!naturel.some(mv => mv.puissance));
 });
 
+test('un seul dé jouable : le coin qu\'une dame ne peut ni quitter ni prendre seule n\'annule pas l\'autre dé', () => {
+  /* 3-2 : le coin ne peut se quitter (le 2 mène en 14, tenue ; le 3 seul y laisserait une dame),
+     mais le 2 se joue 22→24 */
+  const quitter = { b0: { 12: 2, 22: 2, 23: 5, 24: 6 }, b1: { 1: 0, 11: 2, 15: 1, 18: 1, 19: 1, 20: 2, 21: 3, 22: 2, 23: 2, 24: 1 } };
+  /* 3-2 : le 2 se joue 22→24, le 3 mènerait une dame seule de 9 au coin vide */
+  const prendre = { b0: { 9: 1, 22: 2, 23: 6, 24: 6 }, b1: { 11: 2, 14: 13 } };
+  for (const [pos, d] of [[quitter, [2, 3]], [quitter, [3, 2]], [prendre, [2, 3]]]) {
+    const st = A.position(pos), moves = genMoves(st, 0, ...d);
+    assert.deepStrictEqual(moves.map(mv => mv.steps), [[{ from: 22, to: 24, die: 2 }]]);
+    assert.strictEqual(texteEvenements(rollEvents(st, 0, ...d, moves).filter(e => e.kind === 'nepeut')), 'nepeut:1:2');
+  }
+});
+
 test('dames : 15 par camp après chaque coup légal', () => {
   for (const p of A.lireReference('regles')) {
     const st = A.etatDepuisJson(p.etat);
