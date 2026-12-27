@@ -2074,7 +2074,7 @@ function renderAll() {
    Quand des trous sont marqués, un petit texte dit qui en marque combien : en titre de la fenêtre
    « tenir ou s'en aller » si elle s'ouvre, sinon en haut du tablier pendant trois secondes.
    Enfilade : cinq trous ou plus marqués par un joueur sans que l'autre en marque entre-temps, comptés
-   à partir du premier trou marqué avec son grand jan plein (sur la position du jet, avant de jouer).
+   à partir du premier trou marqué avec son grand jan plein, ou en le remplissant (grandPleinAuJet).
    Le compte s'arrête dès que trois flèches au moins de ce grand jan sont vides à la fin d'un tour,
    ou que la relevée finit. Elle n'est annoncée qu'une fois.
    st.enfilade : { c, n : trous de la série, dite : l'enfilade a été déclarée }. */
@@ -2082,6 +2082,12 @@ const ANNONCE_MS = 3000, ENFILADE_TROUS = 5, ENFILADE_VIDES = 3;
 let annonceVu = { st: null, trous: [0, 0] }, annoncePrevue = false;
 /* vu : trous déjà comptés pour l'enfilade ; aDire : joueur dont l'enfilade reste à annoncer */
 let enfiladeVu = { st: null, trous: [0, 0], aDire: null };
+/* Le grand jan de c est-il plein sur la position du jet, ou rempli par ce jet (remplir est alors
+   obligatoire : tous les coups permis le font) ? Les trous se marquent avant de jouer. */
+function grandPleinAuJet(c) {
+  return isPlein(G.turnStart.b[c], 'grand')
+    || (c === G.turn && !!G.moves && G.moves.some(mv => isPlein(mv.final, 'grand')));
+}
 /* Compte dans l'enfilade les trous marqués depuis le dernier appel. */
 function compterEnfilade() {
   const st = G.st;
@@ -2094,7 +2100,7 @@ function compterEnfilade() {
       if (e.n <= 0) st.enfilade = null;
     }
     if (d <= 0) continue;
-    if (!e || e.c !== c) e = st.enfilade = isPlein(G.turnStart.b[c], 'grand') ? { c, n: 0, dite: false } : null;
+    if (!e || e.c !== c) e = st.enfilade = grandPleinAuJet(c) ? { c, n: 0, dite: false } : null;
     if (!e) continue;
     e.n += d;
     if (e.n >= ENFILADE_TROUS && !e.dite) { e.dite = true; enfiladeVu.aDire = c; }
