@@ -314,10 +314,14 @@ Matchs de la nouvelle IA contre elle-même avec l'ancienne règle (`match 700 no
 | | Sans bredouille | Petite | Grande | Marqués gagnés | Écart de points par marqué |
 |---|---|---|---|---|---|
 | Ancienne règle | 17 % | 25 % | 100 % | 39 % | |
-| Nouvelle décision | 67 % | 73 % | 100 % | 61 % | +0,5 ± 0,8 |
-| Nouvelle décision, sans marge de prudence | 55 % | 46 % | 79 % | 61 % | +1,5 ± 0,7 |
+| Nouvelle décision (`PRUDENCE_PETITE` = 0,4) | 67 % | 88 % | 100 % | 62 % | +0,3 ± 0,8 |
+| Avec `PRUDENCE_PETITE` = 0,2 | 67 % | 73 % | 100 % | 61 % | +0,5 ± 0,8 |
+| Sans marge de prudence | 55 % | 46 % | 79 % | 61 % | +1,5 ± 0,7 |
 
-La prudence fait partir plus souvent, et d'autant plus qu'on a la bredouille. En match direct, avec et sans marge (1 000 marqués, graine 21), la version prudente gagne 50,8 % des marqués, avec un écart de −0,3 ± 0,4 point par marqué : la prudence ne coûte presque rien, et rien de mesurable à cette précision.
+La prudence fait partir plus souvent, et d'autant plus qu'on a la bredouille. Matchs directs (1 000 marqués, graine 21) :
+
+- `PRUDENCE_PETITE` = 0,2 contre aucune marge : 50,8 % des marqués gagnés, −0,3 ± 0,4 point par marqué. Le coût n'est pas mesurable à cette précision.
+- `PRUDENCE_PETITE` = 0,4 contre 0,2 : 87 % de départs en petite bredouille contre 64 %, 50,1 % des marqués gagnés, −0,5 ± 0,3 point par marqué. Le coût est petit mais net : on renonce plus souvent à la grande bredouille (17 contre 31). On garde 0,4 pour le style de jeu voulu, s'en aller de plus en plus facilement avec la bredouille, et non pour la force.
 
 | Constante | Valeur |
 |---|---|
