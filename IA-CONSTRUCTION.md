@@ -305,7 +305,7 @@ Trois scènes types, à 8 trous à 3 (13 à 3 en grande bredouille) après le tr
 
 | Scène | Sans bredouille | Petite bredouille | Grande bredouille |
 |---|---|---|---|
-| B. Petit jan plein en début de relevée | tenir (18,8 contre 17) | s'en aller (30,3 contre 27, marge 6,8) | s'en aller (72,5 contre 67, marge 22,8) |
+| B. Petit jan plein en début de relevée | tenir (18,8 contre 17) | s'en aller (30,3 contre 27, marge 5,1) | s'en aller (72,5 contre 67, marge 22,8) |
 | C. Son petit jan est plein, le nôtre est loin | s'en aller (14,3 contre 17) | s'en aller (16,3 contre 27) | s'en aller (29,0 contre 67) |
 | D. Jan de retour plein | s'en aller (16,1 contre 17) | s'en aller (23,9 contre 27) | s'en aller (56,1 contre 67) |
 
@@ -314,21 +314,21 @@ Matchs de la nouvelle IA contre elle-même avec l'ancienne règle (`match 700 no
 | | Sans bredouille | Petite | Grande | Marqués gagnés | Écart de points par marqué |
 |---|---|---|---|---|---|
 | Ancienne règle | 17 % | 25 % | 100 % | 39 % | |
-| Nouvelle décision (`PRUDENCE_PETITE` = 0,4) | 67 % | 88 % | 100 % | 62 % | +0,3 ± 0,8 |
+| Nouvelle décision, avec `PRUDENCE_PETITE` = 0,4 | 67 % | 88 % | 100 % | 62 % | +0,3 ± 0,8 |
 | Avec `PRUDENCE_PETITE` = 0,2 | 67 % | 73 % | 100 % | 61 % | +0,5 ± 0,8 |
 | Sans marge de prudence | 55 % | 46 % | 79 % | 61 % | +1,5 ± 0,7 |
 
 La prudence fait partir plus souvent, et d'autant plus qu'on a la bredouille. Matchs directs (1 000 marqués, graine 21) :
 
 - `PRUDENCE_PETITE` = 0,2 contre aucune marge : 50,8 % des marqués gagnés, −0,3 ± 0,4 point par marqué. Le coût n'est pas mesurable à cette précision.
-- `PRUDENCE_PETITE` = 0,4 contre 0,2 : 87 % de départs en petite bredouille contre 64 %, 50,1 % des marqués gagnés, −0,5 ± 0,3 point par marqué. Le coût est petit mais net : on renonce plus souvent à la grande bredouille (17 contre 31). On garde 0,4 pour le style de jeu voulu, s'en aller de plus en plus facilement avec la bredouille, et non pour la force.
+- `PRUDENCE_PETITE` = 0,4 contre 0,2 : 87 % de départs en petite bredouille contre 64 %, 50,1 % des marqués gagnés, −0,5 ± 0,3 point par marqué. Le coût est petit mais net : on renonce plus souvent à la grande bredouille (17 contre 31). On garde 0,3, un compromis entre le style de jeu voulu (s'en aller de plus en plus facilement avec la bredouille) et la force ; cette valeur n'a pas été mesurée elle-même.
 
 | Constante | Valeur |
 |---|---|
 | `DECISION_MARQUE` (0 : ancienne règle, pour comparer) | 1 |
 | `PRIX_MARQUE` | 10 |
 | `PRUDENCE_SIMPLE` | 0,1 |
-| `PRUDENCE_PETITE` | 0,4 |
+| `PRUDENCE_PETITE` | 0,3 |
 | `PRUDENCE_GRANDE` | 0,4 |
 
 ## Parties à venir

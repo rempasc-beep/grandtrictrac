@@ -41,7 +41,7 @@ struct Ia2K {
   double DECISION_MARQUE = 1;
   double PRIX_MARQUE = 10;
   double PRUDENCE_SIMPLE = 0.1;
-  double PRUDENCE_PETITE = 0.4;
+  double PRUDENCE_PETITE = 0.3;
   double PRUDENCE_GRANDE = 0.4;
 };
 /* Table des constantes par nom (pour « nouvelle:POIDS_PLEINS=2 »). */
