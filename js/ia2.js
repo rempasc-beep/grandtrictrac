@@ -106,7 +106,7 @@ const IA2_K = {
      l'on a en main, sans bredouille, en petite et en grande bredouille. 0 : le seul calcul des
      points ; plus elle est forte, plus on s'en va facilement. */
   PRUDENCE_SIMPLE: 0.1,
-  PRUDENCE_PETITE: 0.2,
+  PRUDENCE_PETITE: 0.4,
   PRUDENCE_GRANDE: 0.4,
 };
 

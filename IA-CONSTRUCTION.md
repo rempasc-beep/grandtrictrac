@@ -297,7 +297,7 @@ Dès que nous avons six trous et plus de trous que l'adversaire, s'en aller term
 - **S'en aller :** les points du marqué tel qu'il est (`resultatMarque` de `js/ecrire.js` : consolation, bredouille simple, doublée ou quadruplée), plus `PRIX_MARQUE`, ce que rapporte un marqué gagné en plus de ses points.
 - **Tenir :** la valeur moyenne du marqué, simulé jusqu'à sa fin (`ia2SimulerMarque`). La politique rapide joue pour les deux joueurs, et le premier qui fait un trou sur son jet et gagnerait ainsi le marqué s'en va. Un seul trou de l'adversaire peut nous ôter la bredouille : le risque compté grandit donc de lui-même avec elle.
 
-On ne tient que si `V_tenir − V_aller` dépasse une marge de prudence : une part des points en main, plus grande en petite bredouille, et plus encore en grande.
+On ne tient que si `V_tenir − V_aller` dépasse une marge de prudence : une part des points en main (`PRUDENCE_…`), plus grande en bredouille. En points, elle est encore plus forte en grande bredouille qu'en petite, puisque les points y sont quadruplés au lieu de doublés.
 
 Avant six trous, `ia2DecisionTrou` décide comme en douze trous. Mené ou à égalité, c'est `aiTrouDecisionEcrire` (`js/ai.js`). Les autres niveaux ne changent pas.
 
@@ -305,7 +305,7 @@ Trois scènes types, à 8 trous à 3 (13 à 3 en grande bredouille) après le tr
 
 | Scène | Sans bredouille | Petite bredouille | Grande bredouille |
 |---|---|---|---|
-| B. Petit jan plein en début de relevée | tenir (18,8 contre 17) | s'en aller (30,3 contre 27, marge 3,4) | s'en aller (72,5 contre 67, marge 22,8) |
+| B. Petit jan plein en début de relevée | tenir (18,8 contre 17) | s'en aller (30,3 contre 27, marge 6,8) | s'en aller (72,5 contre 67, marge 22,8) |
 | C. Son petit jan est plein, le nôtre est loin | s'en aller (14,3 contre 17) | s'en aller (16,3 contre 27) | s'en aller (29,0 contre 67) |
 | D. Jan de retour plein | s'en aller (16,1 contre 17) | s'en aller (23,9 contre 27) | s'en aller (56,1 contre 67) |
 
@@ -324,7 +324,7 @@ La prudence fait partir plus souvent, et d'autant plus qu'on a la bredouille. En
 | `DECISION_MARQUE` (0 : ancienne règle, pour comparer) | 1 |
 | `PRIX_MARQUE` | 10 |
 | `PRUDENCE_SIMPLE` | 0,1 |
-| `PRUDENCE_PETITE` | 0,2 |
+| `PRUDENCE_PETITE` | 0,4 |
 | `PRUDENCE_GRANDE` | 0,4 |
 
 ## Parties à venir
