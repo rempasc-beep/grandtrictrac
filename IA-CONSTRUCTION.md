@@ -290,6 +290,43 @@ La nouvelle décision gagne nettement, au-delà de la marge d'erreur. Elle s'en 
 | `POINTS_PAR_PLACE` | 4 |
 | `DECISION_TENIR` (0 : ancienne règle, pour comparer) | 1 |
 
+### Partie à écrire : s'en aller en gagnant le marqué
+
+Dès que nous avons six trous et plus de trous que l'adversaire, s'en aller termine le marqué et le gagne (`ia2MarqueGagne`). La décision se prend alors en points de marqué (`ia2DecisionMarque`), et non plus en trous :
+
+- **S'en aller :** les points du marqué tel qu'il est (`resultatMarque` de `js/ecrire.js` : consolation, bredouille simple, doublée ou quadruplée), plus `PRIX_MARQUE`, ce que rapporte un marqué gagné en plus de ses points.
+- **Tenir :** la valeur moyenne du marqué, simulé jusqu'à sa fin (`ia2SimulerMarque`). La politique rapide joue pour les deux joueurs, et le premier qui fait un trou sur son jet et gagnerait ainsi le marqué s'en va. Un seul trou de l'adversaire peut nous ôter la bredouille : le risque compté grandit donc de lui-même avec elle.
+
+On ne tient que si `V_tenir − V_aller` dépasse une marge de prudence : une part des points en main, plus grande en petite bredouille, et plus encore en grande.
+
+Avant six trous, `ia2DecisionTrou` décide comme en douze trous. Mené ou à égalité, c'est `aiTrouDecisionEcrire` (`js/ai.js`). Les autres niveaux ne changent pas.
+
+Trois scènes types, à 8 trous à 3 (13 à 3 en grande bredouille) après le trou marqué :
+
+| Scène | Sans bredouille | Petite bredouille | Grande bredouille |
+|---|---|---|---|
+| B. Petit jan plein en début de relevée | tenir (18,8 contre 17) | s'en aller (30,3 contre 27, marge 3,4) | s'en aller (72,5 contre 67, marge 22,8) |
+| C. Son petit jan est plein, le nôtre est loin | s'en aller (14,3 contre 17) | s'en aller (16,3 contre 27) | s'en aller (29,0 contre 67) |
+| D. Jan de retour plein | s'en aller (16,1 contre 17) | s'en aller (23,9 contre 27) | s'en aller (56,1 contre 67) |
+
+Matchs de la nouvelle IA contre elle-même avec l'ancienne règle (`match 700 nouvelle nouvelle:DECISION_MARQUE=0 5 --marques`), départs quand s'en aller gagne le marqué :
+
+| | Sans bredouille | Petite | Grande | Marqués gagnés | Écart de points par marqué |
+|---|---|---|---|---|---|
+| Ancienne règle | 17 % | 25 % | 100 % | 39 % | |
+| Nouvelle décision | 67 % | 73 % | 100 % | 61 % | +0,5 ± 0,8 |
+| Nouvelle décision, sans marge de prudence | 55 % | 46 % | 79 % | 61 % | +1,5 ± 0,7 |
+
+La prudence fait partir plus souvent, et d'autant plus qu'on a la bredouille. Elle ne fait pas gagner plus de marqués, et coûte sans doute un peu de points.
+
+| Constante | Valeur |
+|---|---|
+| `DECISION_MARQUE` (0 : ancienne règle, pour comparer) | 1 |
+| `PRIX_MARQUE` | 10 |
+| `PRUDENCE_SIMPLE` | 0,1 |
+| `PRUDENCE_PETITE` | 0,2 |
+| `PRUDENCE_GRANDE` | 0,4 |
+
 ## Parties à venir
 
 - Notre propre jet suivant.
@@ -303,5 +340,5 @@ La nouvelle décision gagne nettement, au-delà de la marge d'erreur. Elle s'en 
 - `cpp/build/Release/optimiseur` : réglage des constantes du choix du coup, une à une, par des matchs en C++ (voir le README). Tenir ou s'en aller y est remplacé par un tirage. Le journal des résultats est complété à chaque test.
 - `node tools/survie-jan.js [décisions] [graine]` : exemple et chronométrage de la survie des jans.
 - `node tools/course-trou.js` : modèle de course au prochain trou (voir `IA-AMELIORATIONS.md`).
-- `node --test tests/*.test.js` : tests de non-régression des règles et de la nouvelle IA (environ 20 s). Ils comparent les coups légaux, les événements du jet, chaque partie du score, la survie, la politique rapide, des simulations, les décisions de tenir et une partie entière à une référence enregistrée (`tests/reference`). Une optimisation ne doit rien y changer. La référence se refait avec `node tests/generer-reference.js`, seulement pour un changement de résultat voulu et vérifié.
+- `node --test tests/*.test.js` : tests de non-régression des règles et de la nouvelle IA (environ 30 s). Ils comparent les coups légaux, les événements du jet, chaque partie du score, la survie, la politique rapide, des simulations, les décisions de tenir (y compris en gagnant un marqué) et une partie entière à une référence enregistrée (`tests/reference`). Une optimisation ne doit rien y changer. La référence se refait avec `node tests/generer-reference.js`, seulement pour un changement de résultat voulu et vérifié.
 - `node tools/tenir-exemples.js [décisions] [graine]` : tenir ou s'en aller, avec le détail par facteur, sur les scènes types et sur des décisions tirées de parties ; `node tools/tenir-exemples.js depart` mesure `V_DEPART`.
