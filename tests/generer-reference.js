@@ -5,7 +5,7 @@
    constante de l'IA…), après avoir vérifié que les différences signalées par les tests sont
    bien celles attendues. Une optimisation ne doit pas changer la référence. */
 const A = require('./aide.js');
-const { SCENES_REGLES, SCENES_TENIR, SCENES_IA2 } = require('./positions.js');
+const { SCENES_REGLES, SCENES_TENIR, SCENES_MARQUE, SCENES_IA2 } = require('./positions.js');
 const P = require('./parametres.js');
 
 const t0 = Date.now();
@@ -29,6 +29,14 @@ const tenir = aLaMain(SCENES_TENIR, '')
   .map(({ nom, st, me, d }) => ({ nom, etat: A.etatVersJson(st), me, d, attendu: A.calculTenir(st, me, d) }));
 A.ecrireReference('tenir', tenir);
 console.log(`tenir : ${tenir.length} décisions (${temps()})`);
+
+const marque = Object.entries(SCENES_MARQUE).map(([nom, s]) => {
+  const st = A.position(s);
+  st.trous = s.trous.slice();
+  return { nom, etat: A.etatVersJson(st), me: s.me, d: s.d, affilee: s.affilee, refaits: s.refaits, attendu: A.calculMarque(st, s.me, s.d, s.affilee, s.refaits) };
+});
+A.ecrireReference('marque', marque);
+console.log(`marque : ${marque.length} décisions (${temps()})`);
 
 A.ecrireReference('partie', { graine: P.GRAINE_PARTIE, demiTours: P.DEMI_TOURS_PARTIE, trace: A.calculPartie(P.GRAINE_PARTIE, P.DEMI_TOURS_PARTIE) });
 console.log(`partie : ${P.DEMI_TOURS_PARTIE} demi-tours au plus (${temps()})`);

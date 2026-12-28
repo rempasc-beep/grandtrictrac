@@ -1,8 +1,9 @@
 /* Tests du portage C++ : il doit calculer exactement ce que calcule le JavaScript.
      tests [suite ...]        (sans argument : toutes les suites ; --liste les nomme)
    - pow, constantes : Math.pow de V8 et constantes de IA2_K (cpp/tests/reference) ;
-   - regles, ia2, tenir, partie : les références des tests JavaScript (tests/reference), avec les
-     mêmes calculs que tests/aide.js (calculRegles, calculIa2, calculTenir, calculPartie) ;
+   - regles, ia2, tenir, marque, partie : les références des tests JavaScript (tests/reference), avec les
+     mêmes calculs que tests/aide.js (calculRegles, calculIa2, calculTenir, calculMarque,
+     calculPartie) ;
    - ancienne : ancienne IA aux niveaux 0 et 2 et décisions de tenir (cpp/tests/reference) ;
    - matchs : matchs entiers, mêmes lignes que node tools/match.js (cpp/tests/reference).
    Les nombres sont comparés au bit près (les tests JavaScript tolèrent 1e-9 : une optimisation du
@@ -242,6 +243,30 @@ static Valeur calculTenir(const Etat& st0, int me, int d1, int d2, const Ia2K& K
     .mettre("stats", statsJson(d.stats));
 }
 
+/* calculMarque de tests/aide.js : null si s'en aller ne fait pas gagner le marqué. */
+static Valeur calculMarque(const Etat& st0, int me, int d1, int d2, const bool affilee[2], int refaits, const Ia2K& K) {
+  Etat st = st0;
+  st.ecrire = true;
+  st.affilee[0] = affilee[0]; st.affilee[1] = affilee[1];
+  Coups moves;
+  Evenements ev;
+  genMoves(st, me, d1, d2, moves);
+  rollEvents(st, me, d1, d2, &moves, ev);
+  noteLance(st, me, d1, d2);
+  for (int i = 0; i < ev.n; i++) if (ev.e[i].who == me) addPoints(st, me, ev.e[i].pts);
+  if (!st.trouPending[me] || !ia2MarqueGagne(st, me)) return Valeur();
+  const DecisionMarque d = ia2DecisionMarque(st, me, d1, d2, moves, ev, refaits, K);
+  return Valeur::objet()
+    .mettre("choix", d.tenir ? "tenir" : "aller")
+    .mettre("delta", nb(d.delta))
+    .mettre("vTenir", nb(d.vTenir))
+    .mettre("vAller", nb(d.vAller))
+    .mettre("marge", nb(d.marge))
+    .mettre("bred", d.bred)
+    .mettre("coup", texteCoupOuNull(moves, d.coup))
+    .mettre("trous", Valeur::tableau().pousser(st.trous[0]).pousser(st.trous[1]));
+}
+
 /* calculPartie de tests/aide.js : nouvelle IA (Blanc) contre l'ancienne au niveau 1 (Vert). */
 static Valeur calculPartie(double graine, int demiTours, const Ia2K& K) {
   Mulberry32 h(graine);
@@ -422,6 +447,15 @@ static void suiteTenir(Bilan& b) {
   }
 }
 
+static void suiteMarque(Bilan& b) {
+  const Ia2K K;
+  for (const Valeur& p : lireReference("tests/reference/marque.json").a) {
+    const Etat st = etatDepuisJson(p["etat"]);
+    const bool affilee[2] = {p["affilee"][0].b, p["affilee"][1].b};
+    b.comparer(p["nom"].s, calculMarque(st, p["me"].entier(), p["d"][0].entier(), p["d"][1].entier(), affilee, p["refaits"].entier(), K), p["attendu"]);
+  }
+}
+
 static void suitePartie(Bilan& b) {
   const Valeur ref = lireReference("tests/reference/partie.json");
   b.comparer("partie", calculPartie(ref["graine"].x, ref["demiTours"].entier(), Ia2K{}), ref["trace"]);
@@ -471,7 +505,7 @@ int main(int argc, char** argv) {
 #endif
   const std::vector<std::pair<std::string, std::function<void(Bilan&)>>> suites = {
     {"pow", suitePow}, {"constantes", suiteConstantes}, {"regles", suiteRegles}, {"ia2", suiteIa2},
-    {"tenir", suiteTenir}, {"partie", suitePartie}, {"ancienne", suiteAncienne}, {"matchs", suiteMatchs},
+    {"tenir", suiteTenir}, {"marque", suiteMarque}, {"partie", suitePartie}, {"ancienne", suiteAncienne}, {"matchs", suiteMatchs},
   };
   std::vector<std::string> demandees(argv + 1, argv + argc);
   if (demandees.size() == 1 && demandees[0] == "--liste") {

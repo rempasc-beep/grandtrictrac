@@ -1,7 +1,7 @@
 'use strict';
 /* Nouvelle IA dans la page : ses calculs sont répartis entre plusieurs web workers
    (js/ia2-worker.js), pour aller plus vite et ne pas figer l'écran pendant que l'ordinateur
-   réfléchit. Le résultat est exactement celui de ia2ChooseMove et ia2DecisionTrou (js/ia2.js) :
+   réfléchit. Le résultat est exactement celui de ia2ChooseMove, ia2DecisionTrou et ia2DecisionMarque (js/ia2.js) :
    les coups, puis les 21 jets des simulations de « tenir », sont partagés entre les workers et
    les résultats remis dans l'ordre.
    Sans worker (navigateur qui n'en a pas, page ouverte en file://, worker en panne), le calcul
@@ -74,19 +74,31 @@ const IA2P = (() => {
       i => ia2ScoreCoup(st, me, uniq[i], IA2_K, v1));
     return ia2Meilleur(uniq, scores);
   }
-  /* Équivalent de ia2DecisionTrou(…).choix. */
-  async function decisionTrou(st, me, d1, d2, moves, ev) {
+  /* Valeur de tenir : les parts des 21 jets de l'adversaire après notre coup, dans l'ordre.
+     msg : message des workers, complété ici ; part(sT, premier, j) : le même calcul dans la page. */
+  async function valeurTenir(st, me, d1, d2, moves, ev, msg, part) {
     const sT = ia2EtatTenir(st, me, ev);
     const coup = moves.length ? await choisirCoup(sT, me, d1, d2, moves) : null;
     const premier = ia2JouerCoupTenir(sT, me, coup);
-    const parts = await repartir(IA2_JETS.length, { type: 'tenir', sT, me, premier },
-      j => ia2TenirJet(sT, me, premier, j, IA2_K));
+    const parts = await repartir(IA2_JETS.length, Object.assign({ sT, me, premier }, msg), j => part(sT, premier, j));
     let v = 0;
     for (const x of parts) v += x;
+    return v;
+  }
+  /* Équivalent de ia2DecisionTrou(…).choix. */
+  async function decisionTrou(st, me, d1, d2, moves, ev) {
+    const v = await valeurTenir(st, me, d1, d2, moves, ev, { type: 'tenir' },
+      (sT, premier, j) => ia2TenirJet(sT, me, premier, j, IA2_K));
     return ia2ChoixTenir(v).choix;
+  }
+  /* Équivalent de ia2DecisionMarque(…).choix. */
+  async function decisionMarque(st, me, d1, d2, moves, ev, refaits) {
+    const v = await valeurTenir(st, me, d1, d2, moves, ev, { type: 'marque', refaits },
+      (sT, premier, j) => ia2MarqueJet(sT, me, premier, refaits, j, IA2_K));
+    return ia2ChoixMarque(st, me, refaits, v).choix;
   }
   /* Lance les workers d'avance (chargement des scripts) quand une partie à ce niveau commence. */
   function prechauffer() { pool(); }
 
-  return { choisirCoup, decisionTrou, prechauffer };
+  return { choisirCoup, decisionTrou, decisionMarque, prechauffer };
 })();

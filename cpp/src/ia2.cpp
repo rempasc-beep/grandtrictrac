@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "ancienne.hpp"
+#include "ecrire.hpp"
 #include "v8pow.hpp"
 
 namespace tt {
@@ -21,6 +22,7 @@ const ChampIa2K CHAMPS_IA2K[] = {
   CHAMP_(VALEUR_RANG_1), CHAMP_(VALEUR_RANG_2), CHAMP_(C_CASE), CHAMP_(C_DEMI), CHAMP_(C_CASE_FAITE),
   CHAMP_(C_DEMI_FAITE), CHAMP_(BONUS_COIN), CHAMP_(BONUS_COIN_PROCHAIN), CHAMP_(H_TENIR), CHAMP_(M_TENIR),
   CHAMP_(V_DEPART), CHAMP_(SEUIL_TENIR), CHAMP_(DECISION_TENIR), CHAMP_(GRAINE_TENIR), CHAMP_(POINTS_PAR_PLACE),
+  CHAMP_(DECISION_MARQUE), CHAMP_(PRIX_MARQUE), CHAMP_(PRUDENCE_SIMPLE), CHAMP_(PRUDENCE_PETITE), CHAMP_(PRUDENCE_GRANDE),
 };
 #undef CHAMP_
 const int NB_CHAMPS_IA2K = sizeof CHAMPS_IA2K / sizeof CHAMPS_IA2K[0];
@@ -533,15 +535,36 @@ double ia2ValeurDepart(const Ia2K& K, int n, double graine) {
   return s / n;
 }
 
+/* Hasard des simulations dont le premier jet est le jet j, tiré de GRAINE_TENIR. */
+static Mulberry32 ia2HasardJet(int j, const Ia2K& K) {
+  return Mulberry32(K.GRAINE_TENIR + static_cast<double>(static_cast<int32_t>(static_cast<uint32_t>(j) * 0x9E3779B9u)));
+}
+
 /* Part de la valeur de tenir due au jet j de l'adversaire : M_TENIR simulations, chacune
    pondérée par la probabilité du jet ; chaque jet a son propre hasard, tiré de GRAINE_TENIR. */
 static double ia2TenirJet(const Etat& sT, int me, int premier, int j, const Ia2K& K, StatsTenir* stats) {
   const Jet& J = JETS[j];
-  Mulberry32 hasard(K.GRAINE_TENIR + static_cast<double>(static_cast<int32_t>(static_cast<uint32_t>(j) * 0x9E3779B9u)));
+  Mulberry32 hasard = ia2HasardJet(j, K);
   const int d0[2] = {J.a, J.b};
   double v = 0;
   for (int i = 0; i < K.M_TENIR; i++) v += J.p / K.M_TENIR * ia2Simuler(sT, me, premier, K, hasard, d0, stats, J.p / K.M_TENIR);
   return v;
+}
+
+/* Position de départ des simulations quand nous tenons : st, plus les points de l'adversaire au
+   jet, puis notre coup (son indice dans coup, -1 s'il n'y en a pas), choisi avec Kcoup. Renvoie
+   qui jette ensuite (nous après une sortie : la position repart du talon et nous rejetons). */
+static int ia2JouerTenir(Etat& sT, int me, int d1, int d2, const Coups& moves, const Evenements& ev, const Ia2K& Kcoup, int& coup) {
+  sT.trouPending[0] = sT.trouPending[1] = 0;
+  for (int i = 0; i < ev.n; i++) if (ev.e[i].who != me) addPoints(sT, ev.e[i].who, ev.e[i].pts);
+  sT.trouPending[0] = sT.trouPending[1] = 0;
+  coup = moves.n ? ia2ChooseMove(sT, me, d1, d2, moves, Kcoup) : -1;
+  if (coup < 0) return 1 - me;
+  const Coup& c = moves.c[coup];
+  std::memcpy(sT.b[me], c.final, 25);
+  sT.off[me] = c.off;
+  if (c.off == 15) { resetRelevee(sT); return me; }
+  return 1 - me;
 }
 
 /* Tenir ou s'en aller. st : l'état après que nous (me) avons marqué nos points du jet d1,d2
@@ -549,26 +572,81 @@ static double ia2TenirJet(const Etat& sT, int me, int premier, int j, const Ia2K
 DecisionTrou ia2DecisionTrou(const Etat& st, int me, int d1, int d2, const Coups& moves, const Evenements& ev, const Ia2K& K,
                              const Ia2K* Kcoup) {
   DecisionTrou r{};
-  /* Position de départ des simulations : st, plus les points de l'adversaire au jet (nous tenons). */
   Etat sT = st;
-  sT.trouPending[0] = sT.trouPending[1] = 0;
-  for (int i = 0; i < ev.n; i++) if (ev.e[i].who != me) addPoints(sT, ev.e[i].who, ev.e[i].pts);
-  sT.trouPending[0] = sT.trouPending[1] = 0;
-  r.coup = moves.n ? ia2ChooseMove(sT, me, d1, d2, moves, Kcoup ? *Kcoup : K) : -1;
-  /* notre coup ; après une sortie, la position repart du talon et nous rejetons */
-  int premier = 1 - me;
-  if (r.coup >= 0) {
-    const Coup& c = moves.c[r.coup];
-    std::memcpy(sT.b[me], c.final, 25);
-    sT.off[me] = c.off;
-    if (c.off == 15) { resetRelevee(sT); premier = me; }
-  }
+  const int premier = ia2JouerTenir(sT, me, d1, d2, moves, ev, Kcoup ? *Kcoup : K, r.coup);
   double v = 0;
   for (int j = 0; j < 21; j++) v += ia2TenirJet(sT, me, premier, j, K, &r.stats);
   r.vTenir = v;
   r.delta = v - K.V_DEPART;
   r.tenir = r.delta > K.SEUIL_TENIR;
   r.apres = sT;
+  return r;
+}
+
+/* ---------- Partie à écrire : s'en aller en gagnant le marqué (voir js/ia2.js) ---------- */
+
+bool ia2MarqueGagne(const Etat& st, int me) { return marqueFini(st.trous) && st.trous[me] > st.trous[1 - me]; }
+
+/* Ce que vaut pour me le marqué s'il finit avec ces trous. */
+static double ia2ValeurResultat(const ResultatMarque& r, int me, const Ia2K& K) {
+  if (r.gagnant < 0) return 0;
+  const double v = r.points + K.PRIX_MARQUE;
+  return r.gagnant == me ? v : -v;
+}
+double ia2ValeurMarque(const Etat& st, int me, int refaits, const Ia2K& K) {
+  return ia2ValeurResultat(resultatMarque(st.trous, st.affilee, refaits), me, K);
+}
+
+double ia2SimulerMarque(const Etat& st0, int me, int premier, int refaits, const Ia2K& K, Mulberry32& hasard, const int* d0) {
+  Etat st = st0;
+  st.trouPending[0] = st.trouPending[1] = 0;
+  int c = premier;
+  Coups moves;
+  Evenements ev;
+  for (int demi = 0; demi < 2 * K.H_TENIR; demi++) {
+    int d1, d2;
+    if (demi == 0 && d0) { d1 = d0[0]; d2 = d0[1]; }
+    else { d1 = lancerDe(hasard); d2 = lancerDe(hasard); }
+    genMoves(st, c, d1, d2, moves);
+    rollEvents(st, c, d1, d2, &moves, ev);
+    noteLance(st, c, d1, d2);
+    for (int i = 0; i < ev.n; i++) if (ev.e[i].who == c) addPoints(st, c, ev.e[i].pts);
+    if (st.trouPending[c] && ia2MarqueGagne(st, c)) break;   // il s'en va et gagne le marqué
+    for (int i = 0; i < ev.n; i++) if (ev.e[i].who != c) addPoints(st, ev.e[i].who, ev.e[i].pts);
+    st.trouPending[0] = st.trouPending[1] = 0;
+    if (moves.n) {
+      const Coup& mv = moves.c[ia2PolitiqueRapide(st, c, moves, K)];
+      std::memcpy(st.b[c], mv.final, 25);
+      st.off[c] = mv.off;
+    }
+    if (st.off[c] == 15) resetRelevee(st);   // relevée suivante : il rejette
+    else c = 1 - c;
+  }
+  return ia2ValeurMarque(st, me, refaits, K);
+}
+
+DecisionMarque ia2DecisionMarque(const Etat& st, int me, int d1, int d2, const Coups& moves, const Evenements& ev, int refaits,
+                                 const Ia2K& K, const Ia2K* Kcoup) {
+  DecisionMarque r{};
+  Etat sT = st;
+  const int premier = ia2JouerTenir(sT, me, d1, d2, moves, ev, Kcoup ? *Kcoup : K, r.coup);
+  double v = 0;
+  for (int j = 0; j < 21; j++) {
+    const Jet& J = JETS[j];
+    Mulberry32 hasard = ia2HasardJet(j, K);
+    const int d0[2] = {J.a, J.b};
+    double vj = 0;
+    for (int i = 0; i < K.M_TENIR; i++) vj += J.p / K.M_TENIR * ia2SimulerMarque(sT, me, premier, refaits, K, hasard, d0);
+    v += vj;
+  }
+  const ResultatMarque a = resultatMarque(st.trous, st.affilee, refaits);
+  const double prudence = a.bred == 2 ? K.PRUDENCE_GRANDE : a.bred == 1 ? K.PRUDENCE_PETITE : K.PRUDENCE_SIMPLE;
+  r.bred = a.bred;
+  r.vTenir = v;
+  r.vAller = ia2ValeurResultat(a, me, K);
+  r.marge = prudence * a.points;
+  r.delta = v - r.vAller;
+  r.tenir = r.delta > r.marge;
   return r;
 }
 

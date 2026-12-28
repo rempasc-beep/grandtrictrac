@@ -13,6 +13,8 @@
                   échangées (moins de chance dans l'écart mesuré). Une ligne de plus donne
                   l'écart de trous avec sa marge calculée par paires (la marge de la ligne
                   habituelle, qui traite les parties comme indépendantes, est alors trop large).
+     --marques    partie à écrire : [parties] marqués, par paires (mêmes dés au départ, couleurs
+                  échangées), comptés en points de marqué (js/ecrire.js).
    Sans --comme-js, chaque partie a son propre hasard, tiré de la graine et de son numéro : le
    résultat ne dépend pas du nombre de threads, mais diffère de celui de node tools/match.js. */
 #include <algorithm>
@@ -95,20 +97,72 @@ static ResultatMatch matchParallele(int parties, const std::string& A, const std
   return r;
 }
 
+/* Match en marqués de partie à écrire (--marques), par paires de marqués qui ont les mêmes dés au
+   départ, couleurs échangées. Affiche les points des marqués (js/ecrire.js), les marqués gagnés, les
+   bredouilles, et les départs de chacun quand s'en aller lui fait gagner le marqué. */
+static void matchMarques(int marques, const std::string& A, const std::string& B, double graine, int threads) {
+  const Joueur fa = joueurDepuisNom(A), fb = joueurDepuisNom(B);
+  std::vector<int> ptsA(marques), ptsB(marques), breds(marques);
+  std::vector<std::vector<CompteMarque>> compteA(threads, std::vector<CompteMarque>(3)), compteB = compteA;
+  std::atomic<int> suivant{0};
+  auto travail = [&](int t) {
+    for (int i; (i = suivant++) < marques;) {
+      const bool aBlanc = i % 2 == 0;
+      const Joueur* joueurs[2] = {aBlanc ? &fa : &fb, aBlanc ? &fb : &fa};
+      CompteMarque* compte[2] = {aBlanc ? compteA[t].data() : compteB[t].data(), aBlanc ? compteB[t].data() : compteA[t].data()};
+      SplitMix64 hasard(grainePartie(graine, i / 2));
+      int p[2];
+      jouerMarque(joueurs, i / 2 % 2, hasard, compte, p, breds[i]);
+      ptsA[i] = p[aBlanc ? 0 : 1];
+      ptsB[i] = p[aBlanc ? 1 : 0];
+    }
+  };
+  std::vector<std::thread> pool;
+  for (int t = 1; t < threads; t++) pool.emplace_back(travail, t);
+  travail(0);
+  for (std::thread& th : pool) th.join();
+  auto ligne = [&](const std::string& nom, const std::vector<int>& p, const std::vector<std::vector<CompteMarque>>& compte) {
+    long pts = 0, gagnes = 0, b[3] = {0, 0, 0};
+    for (int i = 0; i < marques; i++) if (p[i] > 0) { pts += p[i]; gagnes++; b[breds[i]]++; }
+    std::printf("%s : %ld marqués gagnés (%s %%), dont %ld en petite et %ld en grande bredouille, %ld points\n", nom.c_str(), gagnes,
+                toFixed(100.0 * static_cast<double>(gagnes) / marques, 1).c_str(), b[1], b[2], pts);
+    static const char* NOMS[3] = {"sans bredouille", "petite", "grande"};
+    std::printf("  départs quand il gagne le marqué :");
+    for (int k = 0; k < 3; k++) {
+      CompteMarque c;
+      for (const auto& x : compte) { c.n += x[k].n; c.aller += x[k].aller; }
+      std::printf("%s %s %ld sur %ld", k ? "," : "", NOMS[k], c.aller, c.n);
+    }
+    std::printf("\n");
+  };
+  std::printf("%s contre %s, %d marqués\n", A.c_str(), B.c_str(), marques);
+  ligne(A, ptsA, compteA);
+  ligne(B, ptsB, compteB);
+  const int n = marques / 2;
+  double s = 0, s2 = 0;
+  for (int k = 0; k < n; k++) {
+    const double x = (ptsA[2 * k] - ptsB[2 * k] + ptsA[2 * k + 1] - ptsB[2 * k + 1]) / 2.0;
+    s += x; s2 += x * x;
+  }
+  const double moy = s / n, et = std::sqrt(std::max(0.0, s2 / n - moy * moy) / n);
+  std::printf("écart de points par marqué, par paires : %s ± %s\n", toFixed(moy, 2).c_str(), toFixed(1.96 * et, 2).c_str());
+}
+
 int main(int argc, char** argv) {
 #ifdef _WIN32
   SetConsoleOutputCP(CP_UTF8);
 #endif
   std::vector<std::string> pos;
   int threads = static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
-  bool commeJs = false, paires = false;
+  bool commeJs = false, paires = false, marques = false;
   for (int i = 1; i < argc; i++) {
     const std::string a = argv[i];
     if (a == "-j" && i + 1 < argc) threads = std::max(1, std::atoi(argv[++i]));
     else if (a == "--comme-js") commeJs = true;
     else if (a == "--paires") paires = true;
+    else if (a == "--marques") marques = true;
     else if (a == "-h" || a == "--help") {
-      std::printf("match [parties=100] [joueurA=nouvelle] [joueurB=ancienne:2] [graine=1] [-j threads] [--comme-js] [--paires]\n");
+      std::printf("match [parties=100] [joueurA=nouvelle] [joueurB=ancienne:2] [graine=1] [-j threads] [--comme-js] [--paires] [--marques]\n");
       return 0;
     } else pos.push_back(a);
   }
@@ -118,9 +172,11 @@ int main(int argc, char** argv) {
   const double graine = pos.size() > 3 ? std::atof(pos[3].c_str()) : 1;
   if (parties <= 0) { std::fprintf(stderr, "nombre de parties invalide\n"); return 1; }
   if (commeJs && paires) { std::fprintf(stderr, "--paires ne va pas avec --comme-js\n"); return 1; }
+  if (marques && commeJs) { std::fprintf(stderr, "--marques ne va pas avec --comme-js\n"); return 1; }
   if (commeJs) threads = 1;
   threads = std::min(threads, parties);
   try {
+    if (marques) { matchMarques(std::max(1, parties / 2) * 2, A, B, graine, threads); return 0; }
     const auto t0 = std::chrono::steady_clock::now();
     std::string ligneP;
     const ResultatMatch r = commeJs ? matchCommeJs(parties, A, B, graine) : matchParallele(parties, A, B, graine, threads, paires, ligneP);

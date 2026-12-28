@@ -53,6 +53,17 @@ const SCENES_TENIR = {
     b0: { 5: 1, 6: 2, 7: 2, 8: 2, 9: 2, 10: 2, 11: 2, 12: 2 }, b1: { 3: 1, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 2, 11: 2 } },
 };
 
+/* Partie à écrire, quand s'en aller gagne le marqué : trois scènes ci-dessus, chacune sans bredouille,
+   en petite et en grande bredouille (trous et affilee avant le jet ; refaits qui précèdent). */
+const SCENES_MARQUE = {};
+for (const nom of ['B', 'C', 'D']) {
+  const s = SCENES_TENIR[nom];
+  SCENES_MARQUE[`${nom} sans bredouille`] = { ...s, trous: [6, 3], affilee: [false, false], refaits: 0 };
+  SCENES_MARQUE[`${nom} petite`] = { ...s, trous: [6, 3], affilee: [true, false], refaits: 0 };
+  SCENES_MARQUE[`${nom} grande`] = { ...s, trous: [11, 3], affilee: [true, false], refaits: 0 };
+}
+SCENES_MARQUE['B petite, après un refait'] = { ...SCENES_MARQUE['B petite'], refaits: 1 };
+
 /* Nouvelle IA : exemples d'IA-CONSTRUCTION.md. */
 const SCENES_IA2 = {
   /* Poids des jans calculés avant le coup : 5 dames au talon, flèche 2 vide, flèches 3 à 6 à
@@ -64,4 +75,4 @@ const SCENES_IA2 = {
   'debut-doublet': { me: 1, d: [4, 4], b0: { 1: 12, 5: 1, 7: 2 } },
 };
 
-module.exports = { SCENES_REGLES, SCENES_TENIR, SCENES_IA2 };
+module.exports = { SCENES_REGLES, SCENES_TENIR, SCENES_MARQUE, SCENES_IA2 };

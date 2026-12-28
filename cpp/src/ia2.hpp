@@ -38,6 +38,11 @@ struct Ia2K {
   double DECISION_TENIR = 1;
   double GRAINE_TENIR = 1;
   double POINTS_PAR_PLACE = 4;
+  double DECISION_MARQUE = 1;
+  double PRIX_MARQUE = 10;
+  double PRUDENCE_SIMPLE = 0.1;
+  double PRUDENCE_PETITE = 0.2;
+  double PRUDENCE_GRANDE = 0.4;
 };
 /* Table des constantes par nom (pour « nouvelle:POIDS_PLEINS=2 »). */
 struct ChampIa2K { const char* nom; double Ia2K::*champ; };
@@ -91,5 +96,17 @@ struct DecisionTrou {
 };
 DecisionTrou ia2DecisionTrou(const Etat& st, int me, int d1, int d2, const Coups& moves, const Evenements& ev, const Ia2K& K,
                              const Ia2K* Kcoup = nullptr);
+
+/* Partie à écrire, quand s'en aller nous fait gagner le marqué (voir js/ia2.js). */
+bool ia2MarqueGagne(const Etat& st, int me);
+double ia2ValeurMarque(const Etat& st, int me, int refaits, const Ia2K& K);
+double ia2SimulerMarque(const Etat& st0, int me, int premier, int refaits, const Ia2K& K, Mulberry32& hasard, const int* d0 = nullptr);
+struct DecisionMarque {
+  bool tenir;
+  double delta, vTenir, vAller, marge;
+  int bred, coup;
+};
+DecisionMarque ia2DecisionMarque(const Etat& st, int me, int d1, int d2, const Coups& moves, const Evenements& ev, int refaits,
+                                 const Ia2K& K, const Ia2K* Kcoup = nullptr);
 
 }  // namespace tt

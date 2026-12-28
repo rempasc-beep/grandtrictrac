@@ -28,6 +28,9 @@
    3. Tenir ou s'en aller (ia2DecisionTrou), après un trou marqué sur notre jet : valeur de la
       relevée neuve (V_DEPART) contre simulations des deux joueurs jusqu'à la fin de la relevée,
       en partant de la position après notre coup (voir plus bas).
+      Partie à écrire, quand s'en aller nous fait gagner le marqué (ia2DecisionMarque) : points du
+      marqué tout de suite contre simulations de sa suite, avec une marge de prudence qui grandit
+      avec la bredouille.
 
    Toutes les constantes sont dans IA2_K, passé en paramètre partout pour pouvoir les optimiser.
    ============================================================ */
@@ -93,6 +96,18 @@ const IA2_K = {
   /* Politique rapide des simulations : points d'exposition (espérance des points que
      l'adversaire marquerait en battant nos dames seules) qui valent une place comblée. */
   POINTS_PAR_PLACE: 4,
+  /* Partie à écrire, quand s'en aller nous fait gagner le marqué. 1 : ia2DecisionMarque décide ;
+     0 : la règle de l'ancienne IA (aiTrouDecisionEcrire), pour comparer dans les matchs. */
+  DECISION_MARQUE: 1,
+  /* Ce que rapporte un marqué gagné en plus de ses points (js/ecrire.js) : 4 points de marqué,
+     2 de queue des jetons, et une part de la queue des marqués (20 points). */
+  PRIX_MARQUE: 10,
+  /* Prudence : on ne tient que si l'on espère gagner plus que cette part des points du marqué que
+     l'on a en main, sans bredouille, en petite et en grande bredouille. 0 : le seul calcul des
+     points ; plus elle est forte, plus on s'en va facilement. */
+  PRUDENCE_SIMPLE: 0.1,
+  PRUDENCE_PETITE: 0.2,
+  PRUDENCE_GRANDE: 0.4,
 };
 
 /* Les 21 jets, avec leur probabilité. */
@@ -611,12 +626,14 @@ function ia2JouerCoupTenir(sT, me, coup) {
   if (coup.off === 15) { resetRelevee(sT); return me; }
   return 1 - me;
 }
+/* Hasard des simulations dont le premier jet est IA2_JETS[j]. */
+function ia2HasardJet(j, K = IA2_K) { return ia2Hasard(K.GRAINE_TENIR + Math.imul(j, 0x9E3779B9)); }
 /* Part de la valeur de tenir due au jet j de l'adversaire (IA2_JETS[j]) : M_TENIR simulations,
    pondérées par la probabilité du jet. Chaque jet a son propre hasard, tiré de GRAINE_TENIR :
    le résultat ne dépend pas de la façon dont les jets sont répartis entre les workers. */
 function ia2TenirJet(sT, me, premier, j, K = IA2_K, stats = null) {
   const [a, b, p] = IA2_JETS[j];
-  const hasard = ia2Hasard(K.GRAINE_TENIR + Math.imul(j, 0x9E3779B9));
+  const hasard = ia2HasardJet(j, K);
   let v = 0;
   for (let i = 0; i < K.M_TENIR; i++) v += p / K.M_TENIR * ia2Simuler(sT, me, premier, K, hasard, [a, b], stats, p / K.M_TENIR);
   return v;
@@ -626,9 +643,88 @@ function ia2ChoixTenir(v, K = IA2_K) {
   return { choix: delta > K.SEUIL_TENIR ? 'tenir' : 'aller', delta, vTenir: v };
 }
 
+/* ---------- Partie à écrire : s'en aller en gagnant le marqué ----------
+   Dès que nous avons six trous et plus de trous que l'adversaire, s'en aller termine le marqué et le
+   gagne. On compare, en points de marqué (resultatMarque de js/ecrire.js) :
+   - s'en aller : les points du marqué tel qu'il est, plus PRIX_MARQUE ;
+   - tenir : le marqué simulé jusqu'à sa fin (ia2SimulerMarque), où un trou de l'adversaire peut
+     nous ôter la bredouille (points doublés ou quadruplés) et même le marqué.
+   On ne tient que si l'espoir de gain dépasse une part des points en main, la prudence, qui grandit
+   avec la bredouille : PRUDENCE_SIMPLE, PRUDENCE_PETITE, PRUDENCE_GRANDE.
+   Avant six trous (s'en aller ne termine rien), ia2DecisionTrou décide ; mené ou à égalité, c'est
+   aiTrouDecisionEcrire (js/ai.js). */
+
+/* me, qui peut s'en aller, gagnerait-il ainsi le marqué ? */
+function ia2MarqueGagne(st, me) { return marqueFini(st.trous) && st.trous[me] > st.trous[1 - me]; }
+
+/* Ce que vaut pour me le marqué s'il finit avec les trous de st (0 : refait). */
+function ia2ValeurMarque(st, me, refaits, K = IA2_K) {
+  const r = resultatMarque(st.trous, st.affilee, refaits);
+  if (r.gagnant === null) return 0;
+  const v = r.points + K.PRIX_MARQUE;
+  return r.gagnant === me ? v : -v;
+}
+
+/* Une simulation de la suite du marqué depuis st0 (non modifié), `premier` jetant le premier, avec la
+   politique rapide pour les deux joueurs : le premier qui fait un trou sur son jet et gagnerait ainsi
+   le marqué s'en va. Une sortie commence la relevée suivante. Au bout de H_TENIR tours de chaque
+   joueur, le marqué compte tel qu'il est. d0 : dés imposés du premier jet.
+   Renvoie la valeur du marqué pour me (ia2ValeurMarque). */
+function ia2SimulerMarque(st0, me, premier, refaits, K = IA2_K, hasard = Math.random, d0 = null) {
+  const st = cloneState(st0);
+  st.trouPending = [0, 0];
+  const de = () => 1 + Math.floor(hasard() * 6);
+  let c = premier;
+  for (let demi = 0; demi < 2 * K.H_TENIR; demi++) {
+    const [d1, d2] = demi === 0 && d0 ? d0 : [de(), de()];
+    const moves = genMoves(st, c, d1, d2);
+    const ev = rollEvents(st, c, d1, d2, moves);
+    noteLance(st, c, d1, d2);
+    for (const e of ev) if (e.who === c) addPoints(st, c, e.pts);
+    if (st.trouPending[c] && ia2MarqueGagne(st, c)) break;   // il s'en va et gagne le marqué
+    for (const e of ev) if (e.who !== c) addPoints(st, e.who, e.pts);
+    st.trouPending = [0, 0];
+    if (moves.length) {
+      const mv = ia2PolitiqueRapide(st, c, moves, K);
+      st.b[c] = Int8Array.from(mv.final); st.off[c] = mv.off;
+    }
+    if (st.off[c] === 15) resetRelevee(st);   // relevée suivante : il rejette
+    else c = 1 - c;
+  }
+  return ia2ValeurMarque(st, me, refaits, K);
+}
+
+/* Tenir ou s'en aller quand s'en aller nous fait gagner le marqué (ia2MarqueGagne). Mêmes arguments
+   que ia2DecisionTrou, et refaits : les refaits qui précèdent ce marqué.
+   Renvoie { choix, delta = V_tenir − V_aller, vTenir, vAller, marge, bred, coup }. */
+function ia2DecisionMarque(st, me, d1, d2, moves, ev, refaits, K = IA2_K) {
+  const sT = ia2EtatTenir(st, me, ev);
+  const coup = moves.length ? ia2ChooseMove(sT, me, d1, d2, moves, K) : null;
+  const premier = ia2JouerCoupTenir(sT, me, coup);
+  let v = 0;
+  for (let j = 0; j < IA2_JETS.length; j++) v += ia2MarqueJet(sT, me, premier, refaits, j, K);
+  return Object.assign(ia2ChoixMarque(st, me, refaits, v, K), { coup });
+}
+/* Part de la valeur de tenir due au jet j de l'adversaire, comme ia2TenirJet. */
+function ia2MarqueJet(sT, me, premier, refaits, j, K = IA2_K) {
+  const [a, b, p] = IA2_JETS[j];
+  const hasard = ia2HasardJet(j, K);
+  let v = 0;
+  for (let i = 0; i < K.M_TENIR; i++) v += p / K.M_TENIR * ia2SimulerMarque(sT, me, premier, refaits, K, hasard, [a, b]);
+  return v;
+}
+/* v : valeur de tenir ; st : l'état avant de tenir, qui dit ce que rapporte le marqué en main. */
+function ia2ChoixMarque(st, me, refaits, v, K = IA2_K) {
+  const r = resultatMarque(st.trous, st.affilee, refaits);
+  const marge = [K.PRUDENCE_SIMPLE, K.PRUDENCE_PETITE, K.PRUDENCE_GRANDE][r.bred] * r.points;
+  const vAller = ia2ValeurMarque(st, me, refaits, K), delta = v - vAller;
+  return { choix: delta > marge ? 'tenir' : 'aller', delta, vTenir: v, vAller, marge, bred: r.bred };
+}
+
 if (typeof module !== 'undefined') {
   module.exports = { IA2_K, IA2_JETS, ia2ValeurPoints, pointImportance, ia2BilanJet, ia2ScoreJetsAdverses, ia2ScoreCoup, ia2ChooseMove, ia2Meilleur,
     ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2CaseFaite, ia2ValeurCases, ia2ScorePleins,
     ia2Hasard, ia2Portee, ia2Temps, ia2DangerFleche, ia2Danger, ia2PolitiqueRapide, ia2Simuler, ia2ValeurDepart, ia2StatsVides, ia2DecisionTrou,
-    ia2EtatTenir, ia2JouerCoupTenir, ia2TenirJet, ia2ChoixTenir };
+    ia2EtatTenir, ia2JouerCoupTenir, ia2HasardJet, ia2TenirJet, ia2ChoixTenir,
+    ia2MarqueGagne, ia2ValeurMarque, ia2SimulerMarque, ia2DecisionMarque, ia2MarqueJet, ia2ChoixMarque };
 }
