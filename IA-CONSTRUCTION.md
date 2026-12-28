@@ -317,7 +317,7 @@ Matchs de la nouvelle IA contre elle-même avec l'ancienne règle (`match 700 no
 | Nouvelle décision | 67 % | 73 % | 100 % | 61 % | +0,5 ± 0,8 |
 | Nouvelle décision, sans marge de prudence | 55 % | 46 % | 79 % | 61 % | +1,5 ± 0,7 |
 
-La prudence fait partir plus souvent, et d'autant plus qu'on a la bredouille. Elle ne fait pas gagner plus de marqués, et coûte sans doute un peu de points.
+La prudence fait partir plus souvent, et d'autant plus qu'on a la bredouille. En match direct, avec et sans marge (1 000 marqués, graine 21), la version prudente gagne 50,8 % des marqués, avec un écart de −0,3 ± 0,4 point par marqué : la prudence ne coûte presque rien, et rien de mesurable à cette précision.
 
 | Constante | Valeur |
 |---|---|
