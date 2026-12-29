@@ -22,8 +22,8 @@
       demi-case ; la plus grande possibilité du jet seule compte. Score : espérance de v2, plus
       l'acquis du coup lui-même : pour chaque jan, v1 × (valeur de ses cases et demi-cases après
       le coup − avant), une case valant C_CASE_FAITE et une demi-case C_DEMI_FAITE.
-      Un jan que le coup condamne (ni plein, ni encore faisable) ne coûte que C_JAN_PERDU × v1, quel
-      que soit le nombre de cases défaites : ni ses cases défaites, ni ses cases à venir ne comptent.
+      Un jan que le coup condamne (ni plein, ni encore faisable) ne compte plus : ni ses cases
+      défaites, quel que soit leur nombre, ni ses cases à venir.
       Coin de repos : BONUS_COIN quand le coup le prend ; au jet suivant, un coup qui le prend
       ajoute BONUS_COIN_PROCHAIN à sa valeur.
 
@@ -75,11 +75,6 @@ const IA2_K = {
      demi-case (une dame) ; on compte, pour chaque jan, v1 × (valeur après − valeur avant). */
   C_CASE_FAITE: 3,
   C_DEMI_FAITE: 0.75,
-  /* Jan que le coup condamne (il n'est plus faisable) : pénalité C_JAN_PERDU × v1, à la place de
-     tout ce qui compte ses cases. Elle est la même pour tous les coups qui le condamnent, et
-     d'autant plus forte qu'il avait des chances d'être rempli. Réglée par des matchs (voir
-     IA-CONSTRUCTION.md) : neutre jusqu'à 3, elle fait perdre au-delà. */
-  C_JAN_PERDU: 3,
   /* Prise du coin de repos par le coup (de lui-même ou par puissance). */
   BONUS_COIN: 4,
   /* Au jet suivant, un coup qui prend le coin ajoute ce bonus à sa valeur v2. */
@@ -380,8 +375,8 @@ function ia2JanPerdu(m, lo) {
 }
 
 /* Partie 2 du score, pour la position st après notre coup ; v1 : poids des jans calculés avant
-   le coup (ia2PoidsJans). Un jan que le coup condamne (ia2JanPerdu) coûte C_JAN_PERDU × v1 (si m0
-   est donné) et ne compte plus dans la suite.
+   le coup (ia2PoidsJans). Un jan que le coup condamne (ia2JanPerdu) ne compte plus : tous les
+   coups qui le condamnent se valent pour ce jan, et y perdent les cases faites et à venir.
    - acquis du coup (si m0, nos dames avant le coup, est donné) : pour chaque jan,
      v1 × (ia2ValeurCases après − avant) ; une case défaite se retranche ; BONUS_COIN si le
      coup prend le coin de repos ;
@@ -392,12 +387,7 @@ function ia2JanPerdu(m, lo) {
 function ia2ScorePleins(st, me, v1, K = IA2_K, m0 = null) {
   const m = st.b[me];
   let s = 0;
-  const jans = [];
-  for (const lo of Object.keys(v1).map(Number)) {
-    if (!(v1[lo] > 0)) continue;
-    if (!ia2JanPerdu(m, lo)) jans.push(lo);
-    else if (m0) s -= K.C_JAN_PERDU * v1[lo];
-  }
+  const jans = Object.keys(v1).map(Number).filter(lo => v1[lo] > 0 && !ia2JanPerdu(m, lo));
   if (m0) {
     for (const lo of jans) s += v1[lo] * (ia2ValeurCases(m, lo, K) - ia2ValeurCases(m0, lo, K));
     if (m0[COIN] === 0 && m[COIN] >= 2) s += K.BONUS_COIN;

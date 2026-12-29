@@ -45,15 +45,15 @@ test('sortir la dernière dame : score infini, écart sans calcul', () => {
   assert.strictEqual(ia2DetailCoup(st, 0, mv).total, Infinity);
 });
 
-test('un jan condamné : même pénalité, quel que soit le nombre de cases défaites', () => {
+test('un jan condamné ne compte plus, quel que soit le nombre de cases défaites', () => {
   /* tirée d'une partie : douze dames dans le petit jan, jet 3-3 */
   const st = A.position({ b0: { 1: 3, 2: 2, 3: 2, 4: 2, 5: 1, 6: 2, 7: 2, 9: 1 }, b1: { 1: 3, 2: 2, 3: 2, 5: 3, 6: 4, 7: 1 }, points: [0, 4] });
-  const moves = dedupeMoves(genMoves(st, 0, 3, 3)), v1 = ia2PoidsJans(st, 0);
+  const moves = dedupeMoves(genMoves(st, 0, 3, 3));
+  assert.ok(ia2PoidsJans(st, 0)[1] > 0, 'le petit jan comptait avant le coup');
   const vers = dames => moves.find(mv => Object.entries(dames).every(([p, n]) => mv.final[p] === n));
   const casse = vers({ 3: 1, 6: 2, 9: 2 }), vide = vers({ 5: 0, 11: 1 });   // 3→6→… et 5→11
   for (const mv of [casse, vide]) {
     const { criteres } = ia2DetailCoup(st, 0, mv);
-    proche(criteres['perdu:1'].v, -IA2_K.POIDS_PLEINS * IA2_K.C_JAN_PERDU * v1[1], 'pénalité');
-    assert.ok(!criteres['cases:1'] && !criteres['prochain:1'], 'les cases du jan perdu ne comptent plus');
+    assert.ok(!criteres['cases:1'] && !criteres['prochain:1'], 'les cases du jan condamné ne comptent plus');
   }
 });

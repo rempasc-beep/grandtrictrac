@@ -8,8 +8,7 @@
    Critères (clé → { v : part du score, n36 : jets sur 36 où il joue, pts : points en moyenne à ces jets }) :
    - 'lui:<événement>[:jan]' : points que l'adversaire marquerait à son jet (négatif pour nous) ;
    - 'moi:<événement>[:jan]' : points que son jet nous donnerait (à faux, jan qui ne peut…) ;
-   - 'cases:<lo>'   : cases et demi-cases gagnées ou perdues par le coup dans le jan lo (1, 7, 19) ;
-   - 'perdu:<lo>'   : le coup condamne le jan lo (ses cases ne comptent alors plus) ;
+   - 'cases:<lo>'   : cases et demi-cases gagnées ou perdues par le coup dans le jan lo (1, 7, 19), absent si le coup condamne ce jan ;
    - 'coin'         : le coup prend le coin de repos ;
    - 'prochain:<lo>', 'prochaincoin' : cases à faire dans le jan lo, coin à prendre à notre jet suivant ;
    - 'sorties'      : le coup sort la dernière dame (score infini). */
@@ -60,12 +59,8 @@ function ia2DetailJets(after, me, K, criteres) {
 /* Partie 2 (ia2ScorePleins), multipliée par POIDS_PLEINS. Au jet suivant, seule compte la plus
    grande possibilité : elle va au jan (et au coin) du coup qui la donne. */
 function ia2DetailPleins(st, me, v1, K, m0, criteres) {
-  const m = st.b[me], W = K.POIDS_PLEINS, jans = [];
-  for (const lo of Object.keys(v1).map(Number)) {
-    if (!(v1[lo] > 0)) continue;
-    if (!ia2JanPerdu(m, lo)) jans.push(lo);
-    else ia2Critere(criteres, 'perdu:' + lo).v -= W * K.C_JAN_PERDU * v1[lo];
-  }
+  const m = st.b[me], W = K.POIDS_PLEINS;
+  const jans = Object.keys(v1).map(Number).filter(lo => v1[lo] > 0 && !ia2JanPerdu(m, lo));
   for (const lo of jans) {
     const v = v1[lo] * (ia2ValeurCases(m, lo, K) - ia2ValeurCases(m0, lo, K));
     if (v) ia2Critere(criteres, 'cases:' + lo).v += W * v;

@@ -179,7 +179,6 @@ function avisCritere(cle) {
   const noms = t('janNoms'), parLo = { 1: noms.petit, 7: noms.grand, 19: noms.retour };
   switch (fam) {
     case 'cases': return t('avisCases', parLo[x]);
-    case 'perdu': return t('avisPerdu', parLo[x]);
     case 'prochain': return t('avisProchain', parLo[x]);
     case 'coin': return t('avisCoin');
     case 'prochaincoin': return t('avisProchainCoin');
@@ -208,9 +207,6 @@ function avisExplication(l, C) {
     case 'cases':
       return [t('avisExpCases', n(K.C_CASE_FAITE), n(K.C_DEMI_FAITE)), t('avisExpPoids', n(W), n(j.rang), Math.round(100 * j.survie)),
         ...deux(c => t('avisCalcCases', avisSigne(c.v / (W * j.rang * j.survie)), n(W), n(j.rang), Math.round(100 * j.survie), avisNombre(c.v)))];
-    case 'perdu':
-      return [t('avisExpPerdu', n(K.C_JAN_PERDU)), t('avisExpPoids', n(W), n(j.rang), Math.round(100 * j.survie)),
-        ...deux(c => (c.v ? t('avisCalcCases', avisSigne(-K.C_JAN_PERDU), n(W), n(j.rang), Math.round(100 * j.survie), avisNombre(c.v)) : avisNombre(0)))];
     case 'prochain':
       return [t('avisExpProchain', n(K.C_CASE), n(K.C_DEMI)), t('avisExpPoids', n(W), n(j.rang), Math.round(100 * j.survie)), ...deux(parJet)];
     case 'coin': return [t('avisExpCoin', n(K.BONUS_COIN), n(W), n(K.BONUS_COIN * W))];
