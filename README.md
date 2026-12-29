@@ -14,6 +14,7 @@ Le grand trictrac, ancêtre français du backgammon, à jouer dans le navigateur
 - Règle optionnelle des **écoles** : on marque soi-même ses points (jeton et fichet), l'ordinateur relève les erreurs ; dans le mode « joueur et ordinateur », il peut aussi se tromper et on peut le mettre à l'école. Quand le jeu va avancer sans vous (l'ordinateur s'en va, vous vous en allez, la partie se termine), une bulle attend votre OK : vous pouvez encore voir les points réels du jet, et mettre l'ordinateur à l'école s'il vient de marquer. Les règles et les simplifications sont dans l'aide.
 - La partie en cours est enregistrée dans le navigateur : en revenant sur le site, elle reprend au début du coup où on l'avait laissée, avec les mêmes dés (recharger la page ne relance pas).
 - Le **journal de la partie** (bouton en forme de livre, en haut à droite) inscrit chaque coup une fois joué : dés, points du jet de chaque joueur, dames jouées, marque et trous, départs et, avec les écoles, les erreurs de marque. L'œil d'un coup rouvre son tablier, au moment du jet avec les indicateurs de points, ou après le coup avec les déplacements des dames, jetons et fichets. Le journal est enregistré avec la partie.
+- **Voir ce qu'aurait fait l'IA** (case de l'écran d'accueil, au niveau « nouvelle IA » seulement, appliquée aussitôt) : votre coup joué, avant de le valider, le tablier dit si l'IA aurait joué pareil ; sinon, le bouton « Qu'aurait joué l'IA ? » remet les dames avant votre coup et montre le vôtre en flèches pleines, celui de l'IA en flèches pointillées. « Détail » compare les deux scores critère par critère (dames battues, cases faites, coin…). Seul le coup est comparé, pas la décision de tenir ou de s'en aller.
 - Les règles complètes et les commandes sont dans l'aide (bouton **?**).
 - Interface en français ou en anglais (choix FR / EN sur l'écran d'accueil, retenu ; par défaut, la langue du navigateur ; les robots des moteurs de recherche voient toujours le français). Le titre de l'onglet suit la langue. En anglais, les termes propres au trictrac restent en français.
 
@@ -32,6 +33,7 @@ Aucune dépendance ni compilation : ouvrez `index.html` dans un navigateur.
 - `js/rules.js` : règles (coups possibles, points marqués)
 - `js/ai.js` : l'ordinateur
 - `js/ia2.js` : nouvelle IA du niveau fort, en construction (jouable dans le jeu au niveau « nouvelle IA », marqué bêta ; `node tools/ia2-exemples.js` en donne des exemples chiffrés, `node tools/match.js 100 nouvelle ancienne:2` la fait jouer contre l'ancienne)
+- `js/ia2-detail.js` : détail du score d'un coup de la nouvelle IA, critère par critère (leur somme est exactement son score) ; `js/avis.js` : option « Voir ce qu'aurait fait l'IA »
 - `js/ia2-parallele.js`, `js/ia2-worker.js` : dans la page, les calculs de la nouvelle IA sont répartis entre plusieurs web workers (l'écran ne se fige pas) ; sans worker, ils se font dans la page
 - `IA-CONSTRUCTION.md` : principe et philosophie de construction de la nouvelle IA ; `IA-AMELIORATIONS.md` : pistes d'amélioration envisagées
 - `js/ecoles.js` : écoles (marque à la main, erreurs de l'ordinateur)

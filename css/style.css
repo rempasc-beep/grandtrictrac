@@ -228,6 +228,30 @@ main { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr; gri
 .recap.hidden { display: none; }
 .recap h3 { margin: 0 0 4px; font-weight: normal; font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase; color: #c9b88f; }
 .recap ul { margin: 0; padding-left: 18px; }
+/* Voir ce qu'aurait fait l'IA (js/avis.js) : option sous les niveaux, et détail des deux scores */
+.avis-option { margin-top: 12px; }
+.avis-option.hidden { display: none; }
+.avis-detail { width: min(600px, 96%); max-width: none; max-height: calc(100% - 16px); padding: 0; display: flex; flex-direction: column;
+  background: rgba(10, 7, 5, 0.93); color: #e6dabb; }
+.avis-detail[data-place="bas"] { top: auto; bottom: 8px; }
+.avis-detail h3 { margin: 0; padding: 10px 46px 6px 16px; }
+.avis-detail .close-btn { top: 5px; right: 8px; width: 28px; height: 28px; }
+.avis-corps { overflow-y: auto; min-height: 0; padding: 0 16px 10px; scrollbar-color: #3a2e24 transparent; }
+.avis-corps p { margin: 8px 0 0; font-size: 0.82rem; color: #c9b88f; }
+.avis-corps .avis-note { margin-top: 4px; font-style: italic; color: #9c8a68; }
+.avis-table { width: 100%; border-collapse: collapse; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.avis-table th, .avis-table td { padding: 3px 0 3px 10px; font-weight: normal; text-align: right; vertical-align: top; white-space: nowrap; }
+.avis-table th:first-child { padding-left: 0; text-align: left; white-space: normal; }
+.avis-table thead th { position: sticky; top: 0; background: #0f0b08; color: #c9b88f; font-size: 0.82rem; }
+.avis-table thead th:nth-child(2) { color: var(--avis-vous); }
+.avis-table thead th:nth-child(3) { color: var(--avis-ia); }
+.avis-table small { display: block; font-size: 0.72rem; color: #9c8a68; }
+.avis-table .avis-groupe th { padding-top: 7px; font-style: italic; border-bottom: 1px solid #3a2e24; }
+.avis-table .avis-ecart { font-weight: bold; }
+.avis-table .pour-ia .avis-ecart, .avis-table .avis-groupe.pour-ia th { color: var(--avis-ia); }   /* couleurs des flèches des deux coups */
+.avis-table .pour-vous .avis-ecart, .avis-table .avis-groupe.pour-vous th { color: var(--avis-vous); }
+.avis-table .avis-reste { color: #9c8a68; }
+.avis-table .avis-total th, .avis-table .avis-total td { border-top: 1px solid #8a7a5c; font-weight: bold; }
 /* pop-up déplaçables (deplacable dans ui.js) : on les saisit pour dégager le tablier dessous */
 .recap { pointer-events: auto; }
 .deplacable { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -376,6 +400,7 @@ main { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr; gri
   .bulle button { min-height: 44px; }
   .bulle.pause { background: rgba(0, 0, 0, 0.55); }
   .recap { font-size: 1rem; }
+  .avis-detail { font-size: 0.85rem; }
   .modal.help { padding: 8px; }
   .help-box { max-height: calc(100dvh - 16px); padding: 16px 16px 12px; }
   .journal-box.voir { height: calc(100dvh - 16px); }

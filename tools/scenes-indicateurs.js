@@ -8,6 +8,7 @@
    Facultatif : opts (jans optionnels), off ([Blanc, Vert] dames sorties), lances (dés
    des premiers jets de la relevée du joueur), pj (premiers jets de la partie), ecole (scène d'école :
    mode, phase, points, trous, pick = jeton ou fichet sélectionné, sel = dame sélectionnée, trails = fantômes, prefix = coup joué,
+   avis et coup = avis de l'IA sur le coup du joueur (showAvis),
    bulle = [message, points] de la bulle d'école à fermer par OK, pause = [message, trous, ecole] de la pause des écoles), swap (le joueur, en bas,
    a choisi les dames vertes : couleurs des deux camps échangées), trous ([Blanc, Vert] trous marqués)
    premier (joueur qui a marqué le premier trou : place du pavillon), ecrire (marqué d'une partie à écrire :
@@ -121,6 +122,25 @@ const SCENES = {
         { kind: 'jeton', c: 1, from: 4, to: 8 }, { kind: 'fichet', c: 1, from: 2, to: 3 }, { kind: 'jeton', c: 0, from: 6, to: 2 }] } },
   'joueur-vert-fichet': { t: 'Joueur en vert : son fichet, en bas, sélectionné', me: 0, d: [4, 2], w: { 1: 10, 3: 2, 5: 1, 9: 2 }, k: { 10: 1, 12: 1 }, swap: true,
     ecole: { mode: 'joueur', phase: 'mark', points: [10, 2], trous: [3, 5], pick: { kind: 'fichet', c: 0 } } },
+  /* voir ce qu'aurait fait l'IA (js/avis.js) : avis = vue ('bouton', 'fleches', 'detail'), coup = pas du joueur */
+  'avis-bouton': { t: "Coup joué, l'IA aurait joué autrement (Blanc, 6-3)", me: 0, d: [6, 3], w: { 1: 9, 2: 2, 5: 2, 7: 1, 8: 1 }, k: { 11: 1, 13: 2, 18: 2, 20: 1 },
+    ecole: { mode: 'off', phase: 'confirm', points: [4, 6], trous: [1, 2], avis: 'bouton', coup: '1>7 7>10' } },
+  'avis-pareil': { t: "Coup joué, l'IA aurait joué pareil (Blanc, 6-3)", me: 0, d: [6, 3], w: { 1: 9, 2: 2, 5: 2, 7: 1, 8: 1 }, k: { 11: 1, 13: 2, 18: 2, 20: 1 },
+    ecole: { mode: 'off', phase: 'confirm', points: [4, 6], trous: [1, 2], avis: 'bouton', coup: 'ia' } },
+  'avis-ecoles': { t: "Avec les écoles : Annuler, École et l'avis de l'IA (Blanc, 6-3)", me: 0, d: [6, 3], w: { 1: 9, 2: 2, 5: 2, 7: 1, 8: 1 }, k: { 11: 1, 13: 2, 18: 2, 20: 1 },
+    ecole: { mode: 'tous', phase: 'after', points: [4, 6], trous: [1, 2], avis: 'bouton', coup: '1>7 7>10' } },
+  'avis-fleches': { t: "Coup du joueur en flèches pleines, coup de l'IA en pointillé (Blanc, 6-3)", me: 0, d: [6, 3], w: { 1: 9, 2: 2, 5: 2, 7: 1, 8: 1 }, k: { 11: 1, 13: 2, 18: 2, 20: 1 },
+    ecole: { mode: 'off', phase: 'confirm', points: [4, 6], trous: [1, 2], avis: 'fleches', coup: '1>7 7>10' } },
+  'avis-commun': { t: 'Un pas commun aux deux coups : ses deux flèches côte à côte (Blanc, 6-3)', me: 0, d: [6, 3], w: { 1: 9, 2: 2, 5: 2, 7: 1, 8: 1 }, k: { 11: 1, 13: 2, 18: 2, 20: 1 },
+    ecole: { mode: 'off', phase: 'confirm', points: [4, 6], trous: [1, 2], avis: 'fleches', coup: '1>7 5>8' } },
+  'avis-retour': { t: 'Les deux coups au retour (Blanc, 5-2)', me: 0, d: [5, 2], w: { 12: 2, 14: 2, 15: 1, 17: 2, 19: 3, 20: 2, 22: 2, 23: 1 }, k: { 1: 4, 2: 5, 3: 3, 4: 3 },
+    ecole: { mode: 'off', phase: 'confirm', points: [0, 2], trous: [3, 2], avis: 'fleches', coup: '15>20 14>16' } },
+  'avis-sortie': { t: 'Dame sortie : flèche vers le casier (Blanc, 4-2)', me: 0, d: [4, 2], w: { 19: 1, 20: 1, 21: 1, 22: 2, 24: 2 }, k: { 1: 4, 2: 5, 3: 3, 4: 3 }, off: [8, 0],
+    ecole: { mode: 'off', phase: 'confirm', points: [0, 2], trous: [3, 2], avis: 'fleches', coup: '21>25 20>22' } },
+  'avis-detail': { t: 'Détail des deux scores (Blanc, 6-3)', me: 0, d: [6, 3], w: { 1: 9, 2: 2, 5: 2, 7: 1, 8: 1 }, k: { 11: 1, 13: 2, 18: 2, 20: 1 },
+    ecole: { mode: 'off', phase: 'confirm', points: [4, 6], trous: [1, 2], avis: 'detail', coup: '1>7 7>10' } },
+  'avis-droite': { t: 'Talon à droite, joueur en vert : les deux coups (Blanc, 6-3)', me: 0, d: [6, 3], w: { 1: 9, 2: 2, 5: 2, 7: 1, 8: 1 }, k: { 11: 1, 13: 2, 18: 2, 20: 1 }, droite: true, swap: true,
+    ecole: { mode: 'off', phase: 'confirm', points: [4, 6], trous: [1, 2], avis: 'fleches', coup: '1>7 7>10' } },
   /* talon à droite : tablier vu en miroir, textes à l'endroit */
   'droite-tout-d-une': { t: "Talon à droite : battue tout d'une, repos sur ses dames (Blanc, 3-4)", me: 0, d: [3, 4], w: { 3: 1, 6: 2 }, k: { 10: 1 }, droite: true },
   'droite-deux-tables': { t: 'Talon à droite : jan de deux tables (Blanc, 6-4)', me: 0, d: [6, 4], w: { 1: 13, 6: 1, 9: 1 }, k: {}, droite: true },
@@ -155,6 +175,7 @@ function showEcoleScene(S, s) {
   G.phase = E.phase;
   /* avant le jet du joueur : le bouton remplace les dés ; après un coup de Vert (l'ordinateur), ses dés restent, pâlis */
   if (E.phase === 'roll') { G.aiDice = S.me === 1 ? G.dice : null; G.dice = null; G.turn = 0; }
+  if (E.avis) showAvis(S, E, s);
   if (E.bulle) {   // dames jouées, puis la bulle d'école sur la position du jet
     for (const st of G.prefix) applyStep(S.me, st);
     G.hints = buildHints(S.me, rollEvents(G.turnStart, S.me, S.d[0], S.d[1], G.moves));
@@ -167,6 +188,21 @@ function showEcoleScene(S, s) {
     if (E.pause[2]) G.aiClaim = { S0: marqueSnap(s), T: 0, m: 0, caught: false };
     pauseEcole(t(E.pause[0], E.pause[1]), () => {}, E.pause[2]);
   }
+}
+/* Coup du joueur fini, avec l'avis de l'IA (calculé ici sans worker). E.coup : ses pas, ou 'ia' (le
+   coup de l'IA). */
+function showAvis(S, E, s) {
+  AVIS.on = true; G.level = LEVEL_IA2;
+  const mv = ia2ChooseMove(s, S.me, S.d[0], S.d[1], G.moves);
+  const pas = x => x.steps.map(p => `${p.from}>${p.to}`).join(' ');
+  const joue = E.coup === 'ia' ? mv : G.moves.find(x => pas(x) === E.coup);
+  if (!joue) throw new Error(`coup introuvable : ${E.coup} (${G.moves.map(pas).join(', ')})`);
+  AVIS.cur = { st: cloneState(s), mv };
+  G.prefix = joue.steps.slice();
+  for (const p of G.prefix) applyStep(S.me, p);
+  G.okCallback = E.phase === 'confirm' ? () => {} : null;
+  if (E.avis !== 'bouton') avisOuvrir();
+  if (E.avis === 'detail') avisBasculerDetail();
 }
 function showScene(name) {
   setLang(new URLSearchParams(location.search).get('lang') || 'fr', false);   // ?lang=en : étiquettes en anglais
