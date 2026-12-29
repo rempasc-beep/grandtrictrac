@@ -8,7 +8,7 @@
    ============================================================ */
 const G = {
   st: null, human: WHITE, ai: BLACK, level: 1,
-  phase: 'init',          // init | roll | wait | mark | move | confirm | after | ecole | bulle | pause | aimark | seen | anim | tuto | marque | over
+  phase: 'init',          // init | roll | wait | mark | move | confirm | after | ecole | bulle | pause | aimark | seen | anim | tuto | marque | avis | over
   turn: WHITE, dice: null, moves: null, prefix: [], turnStart: null,
   selected: null,
   hints: null, hintsOn: false,   // indicateurs de points du dernier jet, et leur visibilité
@@ -308,7 +308,8 @@ function renderBoard(svg = $('board')) {
     }
   }
 
-  if (G.phase !== 'seen' && G.phase !== 'bulle') renderTrails(svg);
+  if (G.phase === 'avis') renderAvis(svg);
+  else if (G.phase !== 'seen' && G.phase !== 'bulle') renderTrails(svg);
   renderMarkTargets(svg);
   if (G.hints && G.hintsOn) renderHints(svg, G.hints);
   drawButtons(svg);
@@ -540,7 +541,7 @@ function usedDice() {
     else if (!used[1] && G.dice[1] === s.die) used[1] = true;
     else if (!used[0]) used[0] = true; else used[1] = true;
   }
-  if (G.phase === 'roll' || G.phase === 'anim' && G.moves === null) return [false, false];
+  if (G.phase === 'roll' || G.phase === 'avis' || G.phase === 'anim' && G.moves === null) return [false, false];
   return used;
 }
 
@@ -580,7 +581,8 @@ function unit(x, y) { const n = Math.hypot(x, y) || 1; return { x: x / n, y: y /
 /* Flèche courbe, unie et translucide, de la dame a vers la dame b, en passant par les
    points intermédiaires de pts = [a, …, b] (cases de repos d'un battage tout d'une) ;
    renvoie le milieu du dernier tronçon. Chaque tronçon s'incurve vers le milieu du tablier
-   sur une même rangée, sinon vers les coins (à droite). */
+   sur une même rangée, sinon vers les coins (à droite). o : bend (courbure en plus), dashed
+   (pointillé), opacity (de l'intérieur, 0,5 par défaut). */
 let hintArrowSeq = 0;
 function hintArrow(g, pts, pal, o = {}) {
   const ctrl = (a, b) => {
@@ -618,7 +620,7 @@ function hintArrow(g, pts, pal, o = {}) {
   el('rect', { x: 0, y: 0, width: BW, height: BH, fill: '#fff' }, mask);
   shape(mask, '#000', 0);
   shape(el('g', { mask: `url(#${id})` }, g), pal.arrowEdge, BD);
-  shape(el('g', { opacity: 0.5 }, g), pal.line, 0);
+  shape(el('g', { opacity: o.opacity || 0.5 }, g), pal.line, 0);
   const p = pts[pts.length - 2];
   return { x: 0.25 * p.x + 0.5 * cn.x + 0.25 * b.x, y: 0.25 * p.y + 0.5 * cn.y + 0.25 * b.y };
 }
@@ -937,12 +939,13 @@ function textWidth(str, size) {
   return w || str.length * size * 0.55;
 }
 /* Rangée de boutons entre x0 et x1, au milieu du tablier : la taille du texte diminue si la place
-   manque. align : 'start' (contre x0) ou 'center'. Le premier bouton marqué primary porte « espace ». */
+   manque. align : 'start' (contre x0) ou 'center'. Le premier bouton marqué primary porte « espace ».
+   Un élément marqué texte n'est pas un bouton : simple texte, sans liseré ni clic. */
 function buttonRow(svg, items, x0, x1, align) {
   if (!items.length) return;
   const m = MOBILE.matches, gap = 14;
   let size = BTN_SIZE();
-  const widths = s => items.map(it => Math.max(textWidth(it.label, s) + (m ? 1.4 : 2.2) * s, m ? 110 : 84));
+  const widths = s => items.map(it => Math.max(textWidth(it.label, s) + (m ? 1.4 : 2.2) * s, !m ? 84 : items.length > 2 ? 70 : 110));
   let ws = widths(size);
   while (size > 11 && ws.reduce((a, b) => a + b, 0) + gap * (items.length - 1) > x1 - x0) ws = widths(--size);
   const total = ws.reduce((a, b) => a + b, 0) + gap * (items.length - 1);
@@ -952,15 +955,24 @@ function buttonRow(svg, items, x0, x1, align) {
   items.forEach((it, i) => {
     const sub = !m && it.primary;
     const hh = sub ? 48 : h;
+    if (it.texte) {
+      centeredText(x + ws[i] / 2, BH / 2, it.label, { 'font-size': size, 'font-style': 'italic', fill: IVORY, 'pointer-events': 'none' }, svg);
+      x += ws[i] + gap;
+      return;
+    }
     svgButton(svg, { x, y: BH / 2 - hh / 2, w: ws[i], h: hh },
       { label: it.label, sub: sub ? t('space') : undefined, size, dark: it.dark, title: it.title, onClick: it.onClick });
     x += ws[i] + gap;
   });
 }
 /* zones des rangées : moitié gauche du tablier, et à droite des dés */
+/* ROW_AVIS : la moitié gauche, sans le jeton de bredouille qui attend sur le bord */
+const ROW_AVIS = [TALON_X + JR + 10, colX(5) + PW - 6];
 const ROW_LEFT = [colX(0) + 6, colX(5) + PW - 6], ROW_RIGHT = [MID_X + 74, colX(11) + PW - 4];
 function drawButtons(svg) {
   const human = G.turn === G.human, m = MOBILE.matches, B = btnBoxes();
+  if (G.phase === 'avis') { drawAvisBoutons(svg); return; }
+  const avis = G.phase === 'confirm' || G.phase === 'after' ? avisItem() : null;   // ce qu'aurait joué l'IA (js/avis.js)
   if (G.phase === 'roll' && human && shownDice()) {
     /* les dés de l'ordinateur restent au centre : le bouton se range à leur droite, comme avec les écoles */
     buttonRow(svg, [{ label: t('roll'), primary: true, title: t('rollTitle'), onClick: rollDice }], ROW_RIGHT[0], ROW_RIGHT[1], 'start');
@@ -978,6 +990,7 @@ function drawButtons(svg) {
     if (human && G.phase === 'after') {
       if (undoAllowed() && G.prefix.length > 0 && !G.ecoleUsed) left.push({ label: t('undo'), title: t('undoTitle'), dark: true, onClick: undoTurn });
       if (G.ecole === 'tous' && !G.ecoleUsed) left.push(ecoleBtn);
+      if (avis) left.push(avis);
       right.push(finir, voir);
     }
     if (G.phase === 'aimark') {
@@ -985,12 +998,13 @@ function drawButtons(svg) {
       right.push({ label: t('roll'), primary: true, title: t('rollTitle'), onClick: rollDice }, voir);
     }
     if (G.phase === 'ecole') right.push({ label: t('validerEcole'), primary: true, onClick: validateEcole });
-    buttonRow(svg, left, ROW_LEFT[0], ROW_LEFT[1], 'center');
+    buttonRow(svg, left, (avis ? ROW_AVIS : ROW_LEFT)[0], ROW_LEFT[1], 'center');
     buttonRow(svg, right, ROW_RIGHT[0], ROW_RIGHT[1], 'start');
     if (G.okCallback) svgButton(svg, B.ok, m ? { label: 'OK', size: 34, onClick: pressOk }
       : { label: 'OK', sub: t('space'), size: 21, title: t('okTitle'), onClick: pressOk });
     return;
   }
+  if (avis) buttonRow(svg, [avis], ROW_AVIS[0], ROW_AVIS[1], 'center');
   if (G.okCallback) {
     svgButton(svg, B.ok, m ? { label: 'OK', size: 34, onClick: pressOk }
       : { label: 'OK', sub: t('space'), size: 21, title: t('okTitle'), onClick: pressOk });
@@ -1073,6 +1087,7 @@ function onPointClick(wp, depuisMarque = false) {
     closeHumanMark(() => {
       if (!G.moves.length) { showToast(t('dameNonJouable')); enterAfter(); return; }
       G.phase = 'move'; G.touched = false; G.selected = null;
+      avisPreparer();
       onPointClick(wp, true);
       renderAll();
     });
@@ -1118,12 +1133,17 @@ function onPointClick(wp, depuisMarque = false) {
   }
 }
 /* Coup complet : il attend d'être validé (OK ou Espace) et peut encore être annulé.
-   Sans annulation possible, il n'y a rien à valider : le coup est joué aussitôt.
+   Sans annulation possible, il n'y a rien à valider : le coup est joué aussitôt, sauf si l'on veut
+   voir ce qu'aurait joué l'IA (js/avis.js) : OK, sans « Annuler ».
    Avec les écoles, il attend toujours : École, Fin du coup, Points réels. */
 function awaitConfirm() {
   if (ecoleOn()) { enterAfter(); return; }
-  if (!undoAllowed()) { G.phase = 'anim'; renderAll(); endTurn(); return; }
+  if (!undoAllowed()) {
+    if (!avisActif()) { G.phase = 'anim'; renderAll(); endTurn(); return; }
+    saveEtape({ k: 'jeu' });   // coup joué : recharger la page ne ramène pas la dernière dame
+  }
   G.phase = 'confirm';
+  avisPreparer();
   G.okCallback = () => { G.phase = 'anim'; renderAll(); endTurn(); };
   renderAll();
 }
@@ -1162,6 +1182,7 @@ function pressOk() {
 /* l'humain choisit son coup (s'il n'a qu'une dame jouable, elle est présélectionnée) */
 function beginHumanMove() {
   G.phase = 'move'; G.touched = false;
+  avisPreparer();
   saveEtape({ k: 'jeu' });   // marque faite : recharger la page reprend au coup (après une annulation, le tablier d'avant)
   const froms = new Set(nextSteps().map(x => x.from));
   if (froms.size === 1) G.selected = [...froms][0];
@@ -1173,6 +1194,7 @@ function newGame() {
   G.partie = { mode: G.modePref, n: G.marquesPref, fiche: [], refaits: 0, primaute: WHITE };
   G.st = nouvelEtat();
   G.phase = 'init'; G.prefix = []; G.moves = null; G.selected = null;
+  avisOublier();
   G.mark = null; G.decl = null; G.pick = null; G.aiClaim = null; G.trails = []; G.log = []; G.seenSwap = null; G.pause = null;
   journalNouveau();
   $('modal').classList.add('hidden');
@@ -1204,6 +1226,7 @@ function scheduleTurn() {
   G.phase = 'roll'; G.dice = null; G.moves = null; G.prefix = []; G.selected = null; G.touched = false;
   G.hints = null; G.hintsOn = false; G.okCallback = null;
   G.mark = null; G.decl = null; G.pick = null; G.pause = null;
+  avisOublier();
   saveGame(G.pendingDice);
   renderAll();
   tutoReleve(() => { if (G.turn === G.ai) setTimeout(startTurn, 700); });
@@ -1580,6 +1603,7 @@ function enterAfter() {
   saveEtape({ k: 'after' });
   G.phase = 'after';
   G.selected = null;
+  avisPreparer();
   renderAll();
   tutoMontrer([...tutoTrous(), 'points-reels', G.ecole === 'tous' ? 'ecole-ordi' : ''], () => {});
 }
@@ -2196,6 +2220,7 @@ function showWelcome(canResume) {
 }
 function selectLevel(lvl) {
   for (const b of document.querySelectorAll('.level-btn')) b.setAttribute('aria-pressed', String(b.dataset.level === String(lvl)));
+  $('avis-option').classList.toggle('hidden', String(lvl) !== String(LEVEL_IA2));   // option de la nouvelle IA seulement
 }
 function selectedLevel() {
   const b = document.querySelector('.level-btn[aria-pressed="true"]');
@@ -2450,6 +2475,8 @@ function reprendreCoup(E, jouer) {
   if (!E.prefix.length && E.touched === undefined) { jouer(); return; }
   G.prefix = E.prefix;
   const seqs = consistentSeqs();
+  /* coup fini sans annulation possible, qui attendait OK (awaitConfirm) */
+  if (!undoAllowed() && G.prefix.length && seqs.length && seqs[0].steps.length === G.prefix.length) { awaitConfirm(); return; }
   if (!seqs.length || seqs.every(mv => mv.steps.length <= G.prefix.length)) {
     const h = G.human;
     G.st.b[h] = Int8Array.from(G.turnStart.b[h]); G.st.off[h] = G.turnStart.off[h];
@@ -2521,6 +2548,7 @@ function changeLang(lang) {
   $('opt-ecole-desc').textContent = t('ecoleDesc')[G.ecolePref];
   updateWelcomeSub();
   if (G.st) renderAll();
+  if (avisDetailVisible()) avisEcrireDetail();
   if (!$('fiche').classList.contains('hidden')) showFiche();
   if (!$('marque-modal').classList.contains('hidden')) showMarque();
   journalLangue();
@@ -2584,7 +2612,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $('opt-ecole').addEventListener('change', () => setEcoleMode($('opt-ecole').value));
   for (const k in DEFAULT_OPTS) $('opt-' + k).addEventListener('change', e => setOpt(k, e.target.checked));
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { if (!fiche.classList.contains('hidden')) closeFiche(); else { closeHelp(); hideFinale(); } }
+    if (e.key !== 'Escape') return;
+    if (!fiche.classList.contains('hidden')) closeFiche();
+    else if (!help.classList.contains('hidden') || !$('finale').classList.contains('hidden')) { closeHelp(); hideFinale(); }
+    else if (avisDetailVisible()) avisCacherDetail();
+    else avisFermer();
   });
 
   /* Espace : appuie sur OK quand il est affiché, sinon sur le bouton marqué « espace »
@@ -2598,7 +2630,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!isSpace(e) || keyIgnored(e)) return;
     e.preventDefault();          // pas de défilement de la page, ni de clic sur le bouton qui a le focus
     if (e.repeat) return;
-    if (G.phase === 'bulle' || G.phase === 'pause') closeBulleEcole();
+    if (G.phase === 'avis') avisFermer();
+    else if (G.phase === 'bulle' || G.phase === 'pause') closeBulleEcole();
     else if (G.okCallback) pressOk();
     else if (G.phase === 'after' || (G.phase === 'mark' && G.moves && !G.moves.length)) finirTour();
     else if (G.phase === 'ecole') validateEcole();
@@ -2615,6 +2648,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadOpts();
   loadModePref();
   tutoInit();
+  avisInit();     // voir ce qu'aurait fait l'IA
   journalInit();   // journal de la dernière partie, relu avant qu'elle ne reprenne
   if (resumeGame()) return;   // partie en cours : elle reprend là où on l'avait laissée
   appliquerReglages();

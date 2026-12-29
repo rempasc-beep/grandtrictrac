@@ -6,7 +6,8 @@ Après toute modification du style des indicateurs affichés après un jet (flè
 battues, coin battu, jan de deux tables, Margot, cadres des jans, étiquettes de points,
 dames fictives, fantômes des coups de l'ordinateur, liseré vert et ronds bleus de la marque, dés à lancer… :
 `hintArrow`, `hintGhost`, `hintFrame`, `hintBadges`, `renderHints`, `trailArrow`, `trailGhost`, `renderTrails`,
-`renderMarque`, `drawFichet`, `renderMarkTargets`, `LISERE` et `HINT_PAL` dans `js/ui.js`), relancer l'aperçu et regarder les images :
+`renderMarque`, `drawFichet`, `renderMarkTargets`, `LISERE` et `HINT_PAL` dans `js/ui.js`, `renderAvis` et
+`drawAvisBoutons` dans `js/avis.js`), relancer l'aperçu et regarder les images :
 
     python tools/apercu_indicateurs.py
 
@@ -25,6 +26,10 @@ Une optimisation ne doit faire échouer aucun test. L'ordre des coups renvoyés 
 compte : les politiques gloutonnes gardent le premier coup en cas d'égalité. Ne refaire la
 référence (`node tests/generer-reference.js`) que pour un changement de résultat voulu, après
 avoir vérifié les différences signalées, et le dire à l'utilisateur.
+
+`js/ia2-detail.js` décompose le score de la nouvelle IA critère par critère : tout changement de
+`ia2ScoreCoup` (ou de ce qu'il appelle) doit y être reporté, `tests/detail.test.js` le vérifie. Ce
+fichier ne sert qu'à l'affichage : il n'est pas porté en C++.
 
 ## Portage C++
 
