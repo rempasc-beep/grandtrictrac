@@ -2615,6 +2615,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key !== 'Escape') return;
     if (!fiche.classList.contains('hidden')) closeFiche();
     else if (!help.classList.contains('hidden') || !$('finale').classList.contains('hidden')) { closeHelp(); hideFinale(); }
+    else if (avisAideVisible()) avisCacherAide();
     else if (avisDetailVisible()) avisCacherDetail();
     else avisFermer();
   });

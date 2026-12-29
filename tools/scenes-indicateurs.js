@@ -8,7 +8,7 @@
    Facultatif : opts (jans optionnels), off ([Blanc, Vert] dames sorties), lances (dés
    des premiers jets de la relevée du joueur), pj (premiers jets de la partie), ecole (scène d'école :
    mode, phase, points, trous, pick = jeton ou fichet sélectionné, sel = dame sélectionnée, trails = fantômes, prefix = coup joué,
-   avis et coup = avis de l'IA sur le coup du joueur (showAvis),
+   avis et coup = avis de l'IA sur le coup du joueur (showAvis), aide = ligne du détail expliquée,
    bulle = [message, points] de la bulle d'école à fermer par OK, pause = [message, trous, ecole] de la pause des écoles), swap (le joueur, en bas,
    a choisi les dames vertes : couleurs des deux camps échangées), trous ([Blanc, Vert] trous marqués)
    premier (joueur qui a marqué le premier trou : place du pavillon), ecrire (marqué d'une partie à écrire :
@@ -139,6 +139,8 @@ const SCENES = {
     ecole: { mode: 'off', phase: 'confirm', points: [0, 2], trous: [3, 2], avis: 'fleches', coup: '21>25 20>22' } },
   'avis-detail': { t: 'Détail des deux scores (Blanc, 6-3)', me: 0, d: [6, 3], w: { 1: 9, 2: 2, 5: 2, 7: 1, 8: 1 }, k: { 11: 1, 13: 2, 18: 2, 20: 1 },
     ecole: { mode: 'off', phase: 'confirm', points: [4, 6], trous: [1, 2], avis: 'detail', coup: '1>7 7>10' } },
+  'avis-aide': { t: "Explication d'une ligne du détail (Blanc, 6-3)", me: 0, d: [6, 3], w: { 1: 9, 2: 2, 5: 2, 7: 1, 8: 1 }, k: { 11: 1, 13: 2, 18: 2, 20: 1 },
+    ecole: { mode: 'off', phase: 'confirm', points: [4, 6], trous: [1, 2], avis: 'detail', coup: '1>7 7>10', aide: 1 } },
   'avis-droite': { t: 'Talon à droite, joueur en vert : les deux coups (Blanc, 6-3)', me: 0, d: [6, 3], w: { 1: 9, 2: 2, 5: 2, 7: 1, 8: 1 }, k: { 11: 1, 13: 2, 18: 2, 20: 1 }, droite: true, swap: true,
     ecole: { mode: 'off', phase: 'confirm', points: [4, 6], trous: [1, 2], avis: 'fleches', coup: '1>7 7>10' } },
   /* talon à droite : tablier vu en miroir, textes à l'endroit */
@@ -203,6 +205,7 @@ function showAvis(S, E, s) {
   G.okCallback = E.phase === 'confirm' ? () => {} : null;
   if (E.avis !== 'bouton') avisOuvrir();
   if (E.avis === 'detail') avisBasculerDetail();
+  if (E.aide !== undefined) setTimeout(() => document.querySelectorAll('.avis-aide')[E.aide].focus(), 50);   // page affichée, bulle mesurable
 }
 function showScene(name) {
   setLang(new URLSearchParams(location.search).get('lang') || 'fr', false);   // ?lang=en : étiquettes en anglais

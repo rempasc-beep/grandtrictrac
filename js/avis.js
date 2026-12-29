@@ -12,6 +12,7 @@ const AVIS_KEY = 'trictrac.avis';
 const AVIS = {
   on: false,      // choix de l'écran d'accueil
   cur: null,      // avis sur le jet en cours : { st : position et marque d'avant le coup, mv : coup de l'IA, null pendant le calcul }
+  aide: null,     // « ? » du détail dont l'explication est affichée
   retour: null,   // pendant la phase 'avis' : ce qu'il faut remettre en la quittant
 };
 const avisActif = () => AVIS.on && G.level === LEVEL_IA2;
@@ -27,6 +28,10 @@ function avisInit() {
   });
   $('btn-avis-fermer').addEventListener('click', avisCacherDetail);
   deplacable($('avis-detail'), [$('avis-titre')]);
+  /* explication d'une ligne : elle s'efface dès qu'on touche ailleurs ou que le tableau défile */
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.avis-aide')) avisCacherAide(); });
+  $('avis-corps').addEventListener('scroll', avisCacherAide);
+  window.addEventListener('resize', avisPlacerAide);
 }
 
 /* ---------- Le coup de l'IA ---------- */
@@ -150,7 +155,7 @@ function drawAvisBoutons(svg) {
 
 /* ---------- Détail des deux scores ---------- */
 const avisDetailVisible = () => !$('avis-detail').classList.contains('hidden');
-function avisCacherDetail() { $('avis-detail').classList.add('hidden'); }
+function avisCacherDetail() { avisCacherAide(); $('avis-detail').classList.add('hidden'); }
 function avisBasculerDetail() {
   if (avisDetailVisible()) { avisCacherDetail(); return; }
   avisEcrireDetail();
@@ -184,7 +189,82 @@ function avisCritere(cle) {
   if (x === 'coin') return t('avisCoinBattu');
   return t(fam === 'lui' ? 'avisLui' : 'avisMoi', jEvLabel({ kind: x, jan, n: 1 }));
 }
+/* constante de l'IA, telle quelle : « 0,75 », « 3 » */
+function avisConst(v) {
+  const s = String(Number(v.toFixed(2)));
+  return LANG === 'fr' ? s.replace('.', ',') : s;
+}
+
+/* Explication du calcul d'une ligne (l : ligne de ia2ComparerCoups C) : paragraphes. La règle, avec les
+   constantes de IA2_K, puis le calcul de chaque coup. */
+function avisExplication(l, C) {
+  const K = IA2_K, n = avisConst, [fam, x] = l.cle.split(':'), W = K.POIDS_PLEINS;
+  const j = C.jans.find(z => String(z.lo) === x);
+  const deux = f => [t('vous') + t('jSep') + f(l.a), t('avisIA') + t('jSep') + f(l.b)];
+  /* valeur moyenne aux jets où le critère joue */
+  const parJet = c => (c.n36 ? t('avisCalcJets', c.n36, avisNombre(c.v * 36 / c.n36), avisNombre(c.v)) : avisNombre(0));
+  switch (fam) {
+    case 'cases':
+      return [t('avisExpCases', n(K.C_CASE_FAITE), n(K.C_DEMI_FAITE)), t('avisExpPoids', n(W), n(j.rang), Math.round(100 * j.survie)),
+        ...deux(c => t('avisCalcCases', avisSigne(c.v / (W * j.rang * j.survie)), n(W), n(j.rang), Math.round(100 * j.survie), avisNombre(c.v)))];
+    case 'prochain':
+      return [t('avisExpProchain', n(K.C_CASE), n(K.C_DEMI)), t('avisExpPoids', n(W), n(j.rang), Math.round(100 * j.survie)), ...deux(parJet)];
+    case 'coin': return [t('avisExpCoin', n(K.BONUS_COIN), n(W), n(K.BONUS_COIN * W))];
+    case 'prochaincoin': return [t('avisExpProchainCoin', n(K.BONUS_COIN_PROCHAIN), n(W), n(K.BONUS_COIN_PROCHAIN * W)), ...deux(parJet)];
+    case 'sorties': return [t('avisExpSorties')];
+  }
+  const st = AVIS.cur.st, qui = fam === 'lui' ? G.ai : G.human, p = st.points[qui];
+  const vaut = Math.min(p + 4, 12);
+  return [t(fam === 'lui' ? 'avisExpLui' : 'avisExpMoi'),
+    t('avisExpImportance', n(K.VALEUR_TROU), fam === 'lui', p, vaut, avisNombre((vaut === 12 ? K.VALEUR_TROU : ia2ValeurPoints(vaut)) - ia2ValeurPoints(p))),
+    t('avisExpBonus', n(K.BONUS_BREDOUILLE_PREMIER), n(K.BONUS_BREDOUILLE_SECOND), n(K.BONUS_DEBREDOUILLE)),
+    ...deux(parJet)];
+}
+const avisSigne = v => (v < 0 ? '−' : '') + avisConst(Math.abs(v));
+
+/* Petit « ? » d'une ligne : l'explication au survol, au clavier (focus) ou d'un toucher ; un second
+   toucher la referme. */
+function avisBoutonAide(nom, textes) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'avis-aide';
+  b.textContent = '?';
+  b.setAttribute('aria-label', t('avisAide', nom));
+  let ouverte = false;   // déjà affichée au début du toucher
+  b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') avisMontrerAide(b, nom, textes()); });
+  b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') avisCacherAide(); });
+  b.addEventListener('pointerdown', e => { ouverte = e.pointerType !== 'mouse' && AVIS.aide === b; });
+  b.addEventListener('focus', () => avisMontrerAide(b, nom, textes()));
+  b.addEventListener('blur', avisCacherAide);
+  b.addEventListener('click', () => { if (ouverte) avisCacherAide(); else avisMontrerAide(b, nom, textes()); ouverte = false; });
+  return b;
+}
+function avisMontrerAide(b, titre, textes) {
+  const box = $('avis-bulle');
+  AVIS.aide = b;
+  box.innerHTML = '';
+  box.append(Object.assign(document.createElement('b'), { textContent: titre }));
+  for (const s of textes) box.append(Object.assign(document.createElement('p'), { textContent: s }));
+  box.classList.remove('hidden');
+  avisPlacerAide();
+}
+/* sous le « ? », ou au-dessus s'il n'y a pas la place ; toujours dans la fenêtre */
+function avisPlacerAide() {
+  const box = $('avis-bulle'), b = AVIS.aide;
+  if (!b) return;
+  const r = b.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, M = 6;
+  const haut = r.bottom + M + h <= window.innerHeight - M ? r.bottom + M : r.top - M - h;
+  box.style.left = Math.max(M, Math.min(window.innerWidth - w - M, r.left - 24)) + 'px';
+  box.style.top = Math.max(M, Math.min(window.innerHeight - h - M, haut)) + 'px';
+  /* fenêtre trop basse pour l'un comme pour l'autre : à côté, pour ne pas couvrir le « ? » */
+  const c = box.getBoundingClientRect();
+  if (c.top < r.bottom && c.bottom > r.top) box.style.left = Math.min(window.innerWidth - w - M, r.right + M) + 'px';
+}
+const avisAideVisible = () => !$('avis-bulle').classList.contains('hidden');
+function avisCacherAide() { AVIS.aide = null; $('avis-bulle').classList.add('hidden'); }
+
 function avisEcrireDetail() {
+  avisCacherAide();
   const A = AVIS.cur, box = $('avis-corps');
   if (!A || !A.ia) return;
   const C = A.compare || (A.compare = ia2ComparerCoups(A.st, G.human, A.joueur, A.ia));
@@ -206,24 +286,25 @@ function avisEcrireDetail() {
     const td = add('td', '', avisNombre(x.v), tr);
     if (x.n36) add('small', '', t('avisJets', x.n36, x.pts ? avisNombre(x.pts).replace(/[.,]0$/, '') : ''), td);
   };
-  const ligne = (nom, a, b, ecart, cls) => {
+  const ligne = (nom, a, b, ecart, cls, aide) => {
     const tr = add('tr', cls, undefined, corps);
-    add('th', '', nom, tr);
+    add('th', '', nom + '\u00a0', tr).append(avisBoutonAide(nom, aide));
     cellule(tr, a); cellule(tr, b);
     add('td', 'avis-ecart', avisNombre(ecart, true), tr);
   };
   const groupe = (titre, lignes, cls) => {
     if (!lignes.length) return;
     add('th', '', titre, add('tr', 'avis-groupe ' + cls, undefined, corps)).colSpan = 4;
-    for (const l of lignes) ligne(avisCritere(l.cle), l.a, l.b, l.ecart, cls);
+    for (const l of lignes) ligne(avisCritere(l.cle), l.a, l.b, l.ecart, cls, () => avisExplication(l, C));
   };
   /* seuls les critères qui départagent les deux coups sont détaillés ; les autres, sur une ligne */
   const net = l => Math.abs(l.ecart) >= 0.05, reste = C.lignes.filter(l => !net(l));
   groupe(t('avisPourIA'), C.lignes.filter(l => net(l) && l.ecart > 0), 'pour-ia');
   groupe(t('avisPourVous'), C.lignes.filter(l => net(l) && l.ecart < 0).reverse(), 'pour-vous');
   const somme = k => ({ v: reste.reduce((s, l) => s + l[k].v, 0), n36: 0 });
-  if (reste.length) ligne(t('avisReste'), somme('a'), somme('b'), reste.reduce((s, l) => s + l.ecart, 0), 'avis-reste');
-  ligne(t('avisTotal'), { v: C.a }, { v: C.b }, C.ecart, 'avis-total');
+  if (reste.length) ligne(t('avisReste'), somme('a'), somme('b'), reste.reduce((s, l) => s + l.ecart, 0), 'avis-reste',
+    () => [t('avisExpReste'), ...reste.map(l => avisCritere(l.cle) + t('jSep') + `${avisNombre(l.a.v)} / ${avisNombre(l.b.v)}`)]);
+  ligne(t('avisTotal'), { v: C.a }, { v: C.b }, C.ecart, 'avis-total', () => [t('avisExpTotal')]);
   if (Math.abs(C.ecart) < 1e-9) add('p', '', t('avisEgaux'), box);
   if (C.jans.length) add('p', '', t('avisJans', C.jans.map(j =>
     t('avisJan', t('janNoms')[IA2_NOM_JAN[j.lo]], Math.round(100 * j.survie))).join(', ')), box);
