@@ -141,6 +141,8 @@ const SCENES = {
     ecole: { mode: 'off', phase: 'confirm', points: [4, 6], trous: [1, 2], avis: 'detail', coup: '1>7 7>10' } },
   'avis-aide': { t: "Explication d'une ligne du détail (Blanc, 6-3)", me: 0, d: [6, 3], w: { 1: 9, 2: 2, 5: 2, 7: 1, 8: 1 }, k: { 11: 1, 13: 2, 18: 2, 20: 1 },
     ecole: { mode: 'off', phase: 'confirm', points: [4, 6], trous: [1, 2], avis: 'detail', coup: '1>7 7>10', aide: 1 } },
+  'avis-perdu': { t: 'Détail : les deux coups condamnent le petit jan (Blanc, 3-3)', me: 0, d: [3, 3], w: { 2: 2, 3: 2, 4: 2, 5: 1, 6: 2, 7: 2, 9: 1 }, k: { 18: 1, 19: 4, 20: 3, 22: 2, 23: 2 },
+    ecole: { mode: 'off', phase: 'confirm', points: [0, 4], trous: [0, 0], avis: 'detail', coup: '3>6 6>9' } },
   'avis-droite': { t: 'Talon à droite, joueur en vert : les deux coups (Blanc, 6-3)', me: 0, d: [6, 3], w: { 1: 9, 2: 2, 5: 2, 7: 1, 8: 1 }, k: { 11: 1, 13: 2, 18: 2, 20: 1 }, droite: true, swap: true,
     ecole: { mode: 'off', phase: 'confirm', points: [4, 6], trous: [1, 2], avis: 'fleches', coup: '1>7 7>10' } },
   /* talon à droite : tablier vu en miroir, textes à l'endroit */

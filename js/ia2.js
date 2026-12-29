@@ -22,6 +22,8 @@
       demi-case ; la plus grande possibilité du jet seule compte. Score : espérance de v2, plus
       l'acquis du coup lui-même : pour chaque jan, v1 × (valeur de ses cases et demi-cases après
       le coup − avant), une case valant C_CASE_FAITE et une demi-case C_DEMI_FAITE.
+      Un jan que le coup condamne (ni plein, ni encore faisable) ne compte plus : ni ses cases
+      défaites, quel que soit leur nombre, ni ses cases à venir.
       Coin de repos : BONUS_COIN quand le coup le prend ; au jet suivant, un coup qui le prend
       ajoute BONUS_COIN_PROCHAIN à sa valeur.
 
@@ -367,9 +369,14 @@ function ia2ValeurCases(m, lo, K = IA2_K) {
   return v;
 }
 
+/* Le jan lo n'est ni plein ni encore faisable avec les dames m. */
+function ia2JanPerdu(m, lo) {
+  return !isPlein(m, IA2_NOM_JAN[lo]) && !canStillFill(m, lo);
+}
+
 /* Partie 2 du score, pour la position st après notre coup ; v1 : poids des jans calculés avant
-   le coup (ia2PoidsJans). Un jan que le coup condamne garde son poids : la perte de ses cases
-   se retranche, et ses cases à venir comptent encore.
+   le coup (ia2PoidsJans). Un jan que le coup condamne (ia2JanPerdu) ne compte plus : tous les
+   coups qui le condamnent se valent pour ce jan, et y perdent les cases faites et à venir.
    - acquis du coup (si m0, nos dames avant le coup, est donné) : pour chaque jan,
      v1 × (ia2ValeurCases après − avant) ; une case défaite se retranche ; BONUS_COIN si le
      coup prend le coin de repos ;
@@ -378,9 +385,9 @@ function ia2ValeurCases(m, lo, K = IA2_K) {
      C_CASE × v1 (case) ou C_DEMI × v1 (demi-case) sur les jans, plus BONUS_COIN_PROCHAIN s'il
      prend le coin. */
 function ia2ScorePleins(st, me, v1, K = IA2_K, m0 = null) {
-  const jans = Object.keys(v1).map(Number).filter(lo => v1[lo] > 0);
   const m = st.b[me];
   let s = 0;
+  const jans = Object.keys(v1).map(Number).filter(lo => v1[lo] > 0 && !ia2JanPerdu(m, lo));
   if (m0) {
     for (const lo of jans) s += v1[lo] * (ia2ValeurCases(m, lo, K) - ia2ValeurCases(m0, lo, K));
     if (m0[COIN] === 0 && m[COIN] >= 2) s += K.BONUS_COIN;
@@ -723,7 +730,7 @@ function ia2ChoixMarque(st, me, refaits, v, K = IA2_K) {
 
 if (typeof module !== 'undefined') {
   module.exports = { IA2_K, IA2_JETS, ia2ValeurPoints, pointImportance, ia2BilanJet, ia2ScoreJetsAdverses, ia2ScoreCoup, ia2ChooseMove, ia2Meilleur,
-    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2CaseFaite, ia2ValeurCases, ia2ScorePleins,
+    ia2CleSurvie, ia2CoupSurvie, ia2SurvieJan, ia2Survie, ia2PoidsJans, ia2JanPerdu, ia2CaseFaite, ia2ValeurCases, ia2ScorePleins,
     ia2Hasard, ia2Portee, ia2Temps, ia2DangerFleche, ia2Danger, ia2PolitiqueRapide, ia2Simuler, ia2ValeurDepart, ia2StatsVides, ia2DecisionTrou,
     ia2EtatTenir, ia2JouerCoupTenir, ia2HasardJet, ia2TenirJet, ia2ChoixTenir,
     ia2MarqueGagne, ia2ValeurMarque, ia2SimulerMarque, ia2DecisionMarque, ia2MarqueJet, ia2ChoixMarque };

@@ -144,7 +144,7 @@ const I18N = {
     /* explication du calcul de chaque ligne du détail (« ? ») */
     avisAide: nom => `Comment est calculé : ${nom}`,
     avisExpCases: (c, d) => `Ce que le coup gagne moins ce qu'il défait dans ce jan : une case (deux dames ou plus sur la flèche) compte ${c}, une demi-case (une seule dame) ${d}. Une dame en surnombre ne compte pas.`,
-    avisExpPoids: (w, r, s) => `Le tout est multiplié par ${w} (poids des pleins), par ${r} (rang de ce jan parmi ceux à remplir) et par ${s} % (chances de le remplir, estimées avant le coup).`,
+    avisExpPoids: (w, r, s) => `Le tout est multiplié par ${w} (poids des pleins), par ${r} (rang de ce jan parmi ceux à remplir) et par ${s} % (chances de le remplir, estimées avant le coup). Un jan que le coup rend impossible à remplir ne compte plus du tout.`,
     avisCalcCases: (d, w, r, s, v) => `${d} × ${w} × ${r} × ${s} % = ${v}`,
     avisExpProchain: (c, d) => `Pour chacun de vos jets suivants, la meilleure possibilité : ${c} si une case peut se faire dans ce jan, ${d} si ce n'est qu'une demi-case. Chaque jet ne compte que pour un seul jan, le plus intéressant.`,
     avisCalcJets: (n, m, v) => `${plural(n, 'jet')} sur 36 × ${m} en moyenne = ${v}`,
@@ -331,7 +331,7 @@ const I18N = {
     /* how each row of the details is computed ("?") */
     avisAide: nom => `How this is computed: ${nom}`,
     avisExpCases: (c, d) => `What the move gains minus what it undoes in this jan: a case (two dames or more on the flèche) counts ${c}, a demi-case (a single dame) ${d}. Extra dames count for nothing.`,
-    avisExpPoids: (w, r, s) => `All of it is multiplied by ${w} (weight of the pleins), by ${r} (rank of this jan among those to fill) and by ${s}% (chances of filling it, estimated before the move).`,
+    avisExpPoids: (w, r, s) => `All of it is multiplied by ${w} (weight of the pleins), by ${r} (rank of this jan among those to fill) and by ${s}% (chances of filling it, estimated before the move). A jan that the move makes impossible to fill no longer counts at all.`,
     avisCalcCases: (d, w, r, s, v) => `${d} × ${w} × ${r} × ${s}% = ${v}`,
     avisExpProchain: (c, d) => `For each of your next rolls, the best possibility: ${c} if a case can be made in this jan, ${d} if only a demi-case. Each roll counts for one jan only, the most valuable.`,
     avisCalcJets: (n, m, v) => `${plural(n, 'roll')} out of 36 × ${m} on average = ${v}`,
