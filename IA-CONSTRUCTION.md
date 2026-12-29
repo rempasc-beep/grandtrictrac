@@ -58,7 +58,8 @@ Score de cette partie : l'acquis du coup lui-même, plus l'espérance de v2 sur 
 3. **Acquis du coup.** Pour chaque jan, `v1 × (valeur de ses cases après le coup − avant)`. Chaque flèche à deux dames ou plus vaut `C_CASE_FAITE`, chaque flèche à une dame `C_DEMI_FAITE`.
    - Les cases faites par un même coup s'additionnent, puisqu'elles sont toutes faites.
    - Une case défaite se retranche. Compléter une demi-case rapporte `C_CASE_FAITE − C_DEMI_FAITE`.
-   - v1 est celui de la position avant le coup. Un coup qui condamne un jan n'en fait pas monter un autre de rang ; il est pénalisé par les cases qu'il défait, et parce que le jet suivant y offre moins de cases et demi-cases faisables.
+   - v1 est celui de la position avant le coup. Un coup qui condamne un jan n'en fait pas monter un autre de rang.
+   - **Jan condamné** (ni plein, ni encore faisable après le coup) : ses cases défaites et ses cases à venir ne comptent plus. Le coup coûte `C_JAN_PERDU × v1`, la même pénalité quel que soit le nombre de cases défaites, d'autant plus forte que le jan avait des chances d'être rempli (voir « Jan condamné par le coup » plus bas).
    - Sans ce terme, une case faite maintenant ôterait une occasion au jet suivant, et l'IA pourrait préférer garder une demi-case.
    - Le risque qu'une demi-case soit battue est déjà compté dans la partie 1.
 4. **Coin de repos.**
@@ -75,6 +76,7 @@ Score de cette partie : l'acquis du coup lui-même, plus l'espérance de v2 sur 
 | `C_DEMI` | 0,5 |
 | `C_CASE_FAITE` | 3 |
 | `C_DEMI_FAITE` | 0,75 |
+| `C_JAN_PERDU` | 3 |
 | `BONUS_COIN` | 4 |
 | `BONUS_COIN_PROCHAIN` | 2,5 |
 
@@ -191,7 +193,28 @@ Trois manières ont été comparées par des matchs de la nouvelle IA contre ell
 | avant le coup | après le coup | 55 % | +0,7 ± 1,6 | 240 ms |
 | **avant le coup** | **avant le coup** | 55 % | +0,4 ± 1,5 | **32 ms** |
 
-Les trois se valent dans la marge d'erreur. On garde rang et survie avant le coup : le coup de l'exemple est corrigé (1→7, 1→2), et la survie, calculée une fois par décision au lieu d'une fois par coup candidat, rend l'IA sept fois plus rapide. La crainte était qu'avec une survie calculée avant le coup, l'IA ne voie plus qu'un coup met un jan en danger ; les matchs ne le montrent pas : les cases défaites et celles qui ne sont plus faisables aux jets suivants suffisent à le pénaliser.
+Les trois se valent dans la marge d'erreur. On garde rang et survie avant le coup : le coup de l'exemple est corrigé (1→7, 1→2), et la survie, calculée une fois par décision au lieu d'une fois par coup candidat, rend l'IA sept fois plus rapide. La crainte était qu'avec une survie calculée avant le coup, l'IA ne voie plus qu'un coup met un jan en danger ; les matchs ne le montrent pas : les cases défaites et celles qui ne sont plus faisables aux jets suivants suffisent à le pénaliser. (Un jan condamné a depuis sa propre pénalité, voir ci-dessous.)
+
+### Jan condamné par le coup
+
+Un coup qui rendait un jan infaisable gardait d'abord le poids de ce jan : on retranchait les cases défaites, et le jet suivant comptait encore des cases dans un jan devenu impossible.
+
+Exemple, tiré d'une partie : flèches 1 à 6 à 3, 2, 2, 2, 1 et 2 dames, deux dames en 7 et une en 9 ; jet 3-3. L'IA jouait 5→11 (3,3), qui condamne le petit jan. Contre 3→6, 6→9 (2,9), qui le condamne aussi, elle y voyait un avantage de 1,8 parce qu'il défaisait moins de cases. Avec `C_JAN_PERDU` = 3, les deux coups coûtent autant, et elle joue 7→10 deux fois, qui garde le petit jan faisable. Il faut environ 2,4 pour cela.
+
+Matchs par paires contre l'ancien calcul. Première série : 2 000 parties, graine 1001, `DECISION_TENIR=0` des deux côtés. Seconde : 6 000 parties, graine 50001, de même. Troisième : 1 600 parties, graine 90001, avec la vraie décision de tenir.
+
+| `C_JAN_PERDU` | 2 000 parties | 6 000 parties | 1 600 parties, vraie décision |
+|---|---|---|---|
+| 0 | +0,02 ± 0,25 | | |
+| **3** | −0,06 ± 0,25 | −0,09 ± 0,15 | −0,11 ± 0,34 |
+| 6 | −0,01 ± 0,25 | −0,25 ± 0,15 | −0,45 ± 0,33 |
+| 9 | −0,15 ± 0,25 | | |
+| 12 | −0,16 ± 0,25 | | |
+| 18 | −0,34 ± 0,26 | | |
+| 30 | −0,45 ± 0,26 | | |
+
+- **La pénalité ne rend pas l'IA plus forte.** À 3, l'écart est dans la marge d'erreur ; à partir de 6, s'accrocher au jan fait perdre.
+- **On garde 3** pour un jeu plus cohérent, et un détail des coups plus clair, sans perte mesurable.
 
 ## Partie 3 : tenir ou s'en aller
 

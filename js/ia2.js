@@ -77,8 +77,9 @@ const IA2_K = {
   C_DEMI_FAITE: 0.75,
   /* Jan que le coup condamne (il n'est plus faisable) : pénalité C_JAN_PERDU × v1, à la place de
      tout ce qui compte ses cases. Elle est la même pour tous les coups qui le condamnent, et
-     d'autant plus forte qu'il avait des chances d'être rempli. */
-  C_JAN_PERDU: 6,
+     d'autant plus forte qu'il avait des chances d'être rempli. Réglée par des matchs (voir
+     IA-CONSTRUCTION.md) : neutre jusqu'à 3, elle fait perdre au-delà. */
+  C_JAN_PERDU: 3,
   /* Prise du coin de repos par le coup (de lui-même ou par puissance). */
   BONUS_COIN: 4,
   /* Au jet suivant, un coup qui prend le coin ajoute ce bonus à sa valeur v2. */

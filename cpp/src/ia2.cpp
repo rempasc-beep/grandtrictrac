@@ -285,20 +285,14 @@ double ia2ValeurCases(const int8_t* m, int lo, const Ia2K& K) {
 
 /* Partie 2 du score, pour la position st après notre coup ; m0 : nos dames avant le coup, ou nullptr. */
 double ia2ScorePleins(const Etat& st, int me, const PoidsJans& v1, const Ia2K& K, const int8_t* m0) {
-  int jans[NB_JANS], nj = 0;
-  for (int jan = 0; jan < NB_JANS; jan++) if (v1.present[jan] && v1.v[jan] > 0) jans[nj++] = jan;
   const int8_t* m = st.b[me];
   double s = 0;
-  /* un jan que le coup condamne : seulement la pénalité, ni cases défaites ni cases à venir
-     (C_JAN_PERDU négatif : ancien calcul, le temps des essais) */
-  if (K.C_JAN_PERDU >= 0) {
-    int nv = 0;
-    for (int k = 0; k < nj; k++) {
-      const int jan = jans[k];
-      if (isPlein(m, jan) || canStillFill(m, JAN_LO[jan])) jans[nv++] = jan;
-      else if (m0) s -= K.C_JAN_PERDU * v1.v[jan];
-    }
-    nj = nv;
+  /* un jan que le coup condamne (ni plein, ni encore faisable) : seulement la pénalité */
+  int jans[NB_JANS], nj = 0;
+  for (int jan = 0; jan < NB_JANS; jan++) {
+    if (!v1.present[jan] || !(v1.v[jan] > 0)) continue;
+    if (isPlein(m, jan) || canStillFill(m, JAN_LO[jan])) jans[nj++] = jan;
+    else if (m0) s -= K.C_JAN_PERDU * v1.v[jan];
   }
   if (m0) {
     for (int k = 0; k < nj; k++) {
