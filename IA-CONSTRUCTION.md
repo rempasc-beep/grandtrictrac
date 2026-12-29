@@ -199,7 +199,7 @@ Les trois se valent dans la marge d'erreur. On garde rang et survie avant le cou
 
 Un coup qui rendait un jan infaisable gardait d'abord le poids de ce jan : on retranchait les cases défaites, et le jet suivant comptait encore des cases dans un jan devenu impossible.
 
-Exemple, tiré d'une partie : flèches 1 à 6 à 3, 2, 2, 2, 1 et 2 dames, deux dames en 7 et une en 9 ; jet 3-3. L'IA jouait 5→11 (3,3), qui condamne le petit jan. Contre 3→6, 6→9 (2,9), qui le condamne aussi, elle y voyait un avantage de 1,8 parce qu'il défaisait moins de cases. Avec `C_JAN_PERDU` = 3, les deux coups coûtent autant, et elle joue 7→10 deux fois, qui garde le petit jan faisable. Il faut environ 2,4 pour cela.
+Exemple, tiré d'une partie : flèches 1 à 6 à 3, 2, 2, 2, 1 et 2 dames, deux dames en 7 et une en 9 ; jet 3-3. L'IA jouait 5→11 (3,3), qui condamne le petit jan. Contre 3→6, 6→9 (2,9), qui le condamne aussi, elle y voyait un avantage de 1,8 parce qu'il défaisait moins de cases. Désormais, les deux coups coûtent autant pour le petit jan, quelle que soit la valeur de `C_JAN_PERDU` : c'est le but de la règle. Que l'IA garde ou non le petit jan dans cette position n'en est pas un ; avec 3, elle joue 7→10 deux fois, qui le garde faisable.
 
 Matchs par paires contre l'ancien calcul. Première série : 2 000 parties, graine 1001, `DECISION_TENIR=0` des deux côtés. Seconde : 6 000 parties, graine 50001, de même. Troisième : 1 600 parties, graine 90001, avec la vraie décision de tenir.
 
