@@ -87,8 +87,8 @@ function ia2DetailPleins(st, me, v1, K, m0, criteres) {
 
 /* Compare deux coups jouables dans la même position st : a (le joueur) et b (l'IA).
    Renvoie { a, b : totaux, ecart : b − a, lignes : [{ cle, a, b, ecart }] du plus favorable à b au plus
-   favorable à a (critère absent d'un coup : v 0), jans : [{ lo, survie }] chances de remplir les jans
-   visés, estimées avant le coup }. */
+   favorable à a (critère absent d'un coup : v 0), jans : [{ lo, rang, survie }] valeur du rang et chances
+   de remplir les jans visés, estimées avant le coup }. */
 function ia2ComparerCoups(st, me, a, b, K = IA2_K) {
   const v1 = K.POIDS_PLEINS ? ia2PoidsJans(st, me, K) : {};
   const A = ia2DetailCoup(st, me, a, K, v1), B = ia2DetailCoup(st, me, b, K, v1);
@@ -99,7 +99,7 @@ function ia2ComparerCoups(st, me, a, b, K = IA2_K) {
   }).sort((x, y) => y.ecart - x.ecart);
   /* v1 = valeur du rang × survie, les jans par rang croissant (ia2PoidsJans) */
   const rangs = [K.VALEUR_RANG_1, K.VALEUR_RANG_2];
-  const jans = Object.keys(v1).map(Number).sort((x, y) => x - y).map((lo, i) => ({ lo, survie: v1[lo] / rangs[i] }));
+  const jans = Object.keys(v1).map(Number).sort((x, y) => x - y).map((lo, i) => ({ lo, rang: rangs[i], survie: v1[lo] / rangs[i] }));
   return { a: A.total, b: B.total, ecart: B.total - A.total, lignes, jans };
 }
 

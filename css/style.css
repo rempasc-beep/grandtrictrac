@@ -252,6 +252,15 @@ main { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr; gri
 .avis-table .pour-vous .avis-ecart, .avis-table .avis-groupe.pour-vous th { color: var(--avis-vous); }
 .avis-table .avis-reste { color: #9c8a68; }
 .avis-table .avis-total th, .avis-table .avis-total td { border-top: 1px solid #8a7a5c; font-weight: bold; }
+.avis-aide { width: 16px; height: 16px; padding: 0; border-radius: 50%; font-size: 0.7rem; line-height: 1; vertical-align: 1px; position: relative;
+  background: none; color: #c9b88f; border: 1px solid #8a7a5c; cursor: help; }
+.avis-aide::after { content: ''; position: absolute; inset: -8px; }   /* zone sensible plus large que le rond */
+.avis-aide:hover:not(:disabled), .avis-aide:focus-visible { background: #c9b88f; color: #140e0a; outline: none; }
+.avis-bulle { position: fixed; z-index: 8; width: max-content; max-width: min(400px, calc(100vw - 12px)); padding: 9px 13px 10px; pointer-events: none;
+  background: #f0e6cf; color: #2a2118; border: 1px solid #8a6a3a; border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+  font-size: 0.85rem; line-height: 1.35; }
+.avis-bulle.hidden { display: none; }
+.avis-bulle p { margin: 5px 0 0; }
 /* pop-up déplaçables (deplacable dans ui.js) : on les saisit pour dégager le tablier dessous */
 .recap { pointer-events: auto; }
 .deplacable { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
