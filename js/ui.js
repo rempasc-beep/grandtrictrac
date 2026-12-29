@@ -2650,10 +2650,14 @@ document.addEventListener('DOMContentLoaded', () => {
   loadModePref();
   tutoInit();
   avisInit();     // voir ce qu'aurait fait l'IA
+  rapportInit();   // signaler un problème
   journalInit();   // journal de la dernière partie, relu avant qu'elle ne reprenne
-  if (resumeGame()) return;   // partie en cours : elle reprend là où on l'avait laissée
-  appliquerReglages();
-  G.st = nouvelEtat();
-  renderAll();
-  showWelcome(false);
+  const demarrer = () => {
+    if (resumeGame()) return;   // partie en cours : elle reprend là où on l'avait laissée
+    appliquerReglages();
+    G.st = nouvelEtat();
+    renderAll();
+    showWelcome(false);
+  };
+  if (!rapportDepuisLien(demarrer)) demarrer();   // lien d'un rapport : son coup d'abord
 });

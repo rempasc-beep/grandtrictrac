@@ -160,6 +160,16 @@ const I18N = {
     /* partie à écrire */
     modeAsk: 'Partie', modeDouze: 'En douze trous', modeEcrire: 'À écrire', marquesAsk: 'Marqués',
     welcomeSubEcrire: n => `Vous jouez contre l'ordinateur, une partie à écrire en ${n} marqués.`,
+    /* signaler un problème (js/rapport.js) */
+    rapportTitre: 'Signaler un problème', rapportBtnTitle: "Signaler un problème : bug ou coup bizarre de l'ordinateur",
+    rapportCeCoup: 'Signaler ce coup', rapportIA: "Coup bizarre de l'ordinateur", rapportBug: 'Bug',
+    rapportCoup: 'Coup concerné', rapportEnCours: 'Coup en cours', rapportMot: "Un mot d'explication (facultatif)",
+    rapportNote: "La position, les coups de la partie et le modèle de votre navigateur sont joints. Le signalement est public (GitHub) : n'écrivez rien de personnel.",
+    rapportCopier: 'Copier', rapportEnvoyer: 'Envoyer', rapportEnvoi: 'Envoi…', rapportCopie: 'Rapport copié.', rapportCopieNon: 'Le navigateur refuse la copie.',
+    rapportAttendre: "Un signalement vient de partir : attendez une demi-minute avant d'en envoyer un autre.",
+    rapportVide: "Décrivez le problème en un mot : aucun coup n'est joint.",
+    rapportMerci: "Merci, c'est envoyé !", rapportRefuse: "Ce signalement n'a pas pu être lu : il n'a pas été envoyé.",
+    rapportPlusTard: "L'envoi n'est pas possible pour l'instant. Votre signalement est gardé : il partira tout seul quand vous rouvrirez le jeu.",
     /* journal de la partie (js/journal.js) */
     journalTitle: 'Journal de la partie', journalBtnTitle: 'Journal de la partie : dés, dames jouées, points et erreurs de chaque coup',
     journalVide: "Aucun coup terminé pour l'instant : chaque coup s'inscrit ici une fois joué.",
@@ -347,6 +357,16 @@ const I18N = {
     /* partie à écrire */
     modeAsk: 'Game', modeDouze: 'In twelve trous', modeEcrire: 'À écrire', marquesAsk: 'Marqués',
     welcomeSubEcrire: n => `You play against the computer, a partie à écrire in ${n} marqués.`,
+    /* report a problem (js/rapport.js) */
+    rapportTitre: 'Report a problem', rapportBtnTitle: 'Report a problem: bug or odd move by the computer',
+    rapportCeCoup: 'Report this turn', rapportIA: 'Odd move by the computer', rapportBug: 'Bug',
+    rapportCoup: 'Turn', rapportEnCours: 'Current turn', rapportMot: 'A few words (optional)',
+    rapportNote: 'The position, the moves of the game and your browser model are attached. The report is public (GitHub): do not write anything personal.',
+    rapportCopier: 'Copy', rapportEnvoyer: 'Send', rapportEnvoi: 'Sending…', rapportCopie: 'Report copied.', rapportCopieNon: 'The browser refused to copy.',
+    rapportAttendre: 'A report has just been sent: wait half a minute before sending another one.',
+    rapportVide: 'Describe the problem in a few words: no turn is attached.',
+    rapportMerci: 'Thank you, it has been sent!', rapportRefuse: 'This report could not be read: it was not sent.',
+    rapportPlusTard: 'It cannot be sent right now. Your report is kept: it will go by itself when you open the game again.',
     /* game log (js/journal.js) */
     journalTitle: 'Game log', journalBtnTitle: 'Game log: dice, moves, points and mistakes of each turn',
     journalVide: 'No finished turn yet: each turn is written here once played.',

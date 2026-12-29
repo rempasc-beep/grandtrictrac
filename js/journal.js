@@ -16,9 +16,10 @@ const JOURNAL_KEY = 'trictrac.journal';
 const JOURNAL = {
   list: [],        // tours terminés
   cur: null,       // tour en cours (inscrit à sa fin)
-  meta: null,      // { mode, swap, ecole } : type de partie, couleurs, écoles de la partie du journal
+  meta: null,      // { mode, swap, ecole, niveau, opts } : type de partie, couleurs, écoles, niveau et jans optionnels de la partie du journal
   idx: null,       // tour affiché dans la visionneuse (null : la liste)
   vue: 'jet',      // vue de la visionneuse : 'jet' ou 'coup'
+  retour: null,    // coup d'un lien de rapport (js/rapport.js) : ce qui suit la fermeture
 };
 
 const journalVisible = () => !$('journal').classList.contains('hidden');
@@ -31,7 +32,7 @@ function jSnap(st) {
     affilee: st.affilee ? st.affilee.slice() : [false, false],
   };
 }
-function jMeta() { return { mode: G.partie.mode, swap: G.swap, ecole: G.ecole }; }
+function jMeta() { return { mode: G.partie.mode, swap: G.swap, ecole: G.ecole, niveau: G.level, opts: Object.assign({}, G.opts) }; }
 
 /* ---------- Inscription ---------- */
 /* nouvelle partie : journal vide */
@@ -46,7 +47,9 @@ function journalOuvrir(me, events) {
   const P = G.partie;
   JOURNAL.meta = jMeta();
   JOURNAL.cur = {
-    who: me, dice: G.dice.slice(), s0: jSnap(G.turnStart), ev: JSON.parse(JSON.stringify(events)),
+    who: me, dice: G.dice.slice(),
+    /* dés des premiers jets : pour rejouer le coup d'un rapport (js/rapport.js) */
+    s0: Object.assign(jSnap(G.turnStart), { lances: G.turnStart.lances.map(a => a.slice()), premiersJets: G.turnStart.premiersJets }), ev: JSON.parse(JSON.stringify(events)),
     pts: G.rollPts.slice(), releve: G.turnStart.releve, mq: ecrire() ? P.fiche.length + 1 : 0, rf: ecrire() ? P.refaits : 0,
     ecole: G.ecole,
   };
@@ -111,7 +114,8 @@ function journalInit() {
     const d = JSON.parse(localStorage.getItem(JOURNAL_KEY));
     if (d && d.v === 1 && Array.isArray(d.list) && d.list.every(jValide) && d.meta) {
       JOURNAL.list = d.list;
-      JOURNAL.meta = { mode: d.meta.mode === 'ecrire' ? 'ecrire' : 'douze', swap: d.meta.swap === true, ecole: d.meta.ecole };
+      JOURNAL.meta = { mode: d.meta.mode === 'ecrire' ? 'ecrire' : 'douze', swap: d.meta.swap === true, ecole: d.meta.ecole,
+        niveau: d.meta.niveau, opts: d.meta.opts };   // absents d'un journal d'avant les rapports
     }
   } catch (e) { /* journal illisible : vide */ }
   const box = $('journal'), close = () => journalCacher();
@@ -124,7 +128,7 @@ function journalInit() {
   for (const b of document.querySelectorAll('[data-jvue]')) b.addEventListener('click', () => { JOURNAL.vue = b.dataset.jvue; jVoir(JOURNAL.idx); });
   /* clavier : il ne va pas au jeu tant que le journal est ouvert (phase de capture) */
   document.addEventListener('keydown', e => {
-    if (!journalVisible()) return;
+    if (!journalVisible() || rapportVisible()) return;
     const voir = JOURNAL.idx !== null;
     if (e.key === 'Escape') { if (voir) jListe(); else close(); }
     else if (voir && e.key === 'ArrowLeft') jVoir(JOURNAL.idx - 1);
@@ -146,6 +150,7 @@ function journalCacher() {
   $('journal').classList.add('hidden');
   const svg = $('journal-board');
   while (svg.firstChild) svg.removeChild(svg.firstChild);
+  if (JOURNAL.retour) JOURNAL.retour();
 }
 /* un tour vient d'être inscrit : la liste ouverte se met à jour (la visionneuse, ses flèches) */
 function journalMaj() {
@@ -362,6 +367,14 @@ function jVoir(i) {
   sec.className = 'jsection';
   sec.textContent = (e.mq ? t('journalMarqueN', e.mq, e.rf) + ' · ' : '') + t('journalReleve', e.releve);
   det.append(sec, jDetail(e));
+  if (RAPPORT_URL && !JOURNAL.retour) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'link-btn jsignaler';
+    b.textContent = t('rapportCeCoup');
+    b.addEventListener('click', () => rapportOuvrir(i));
+    det.append(b);
+  }
   jNav();
   jDessiner();
 }

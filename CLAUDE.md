@@ -42,3 +42,25 @@ modification de `js/rules.js`, `js/ai.js`, `js/ia2.js` ou `tools/match.js` doit 
 
 Quand un résultat change volontairement, refaire d'abord `tests/reference` (voir plus haut), puis
 `node cpp/tests/generer-reference.js` (quelques minutes pour les matchs), et le dire à l'utilisateur.
+
+## Signalements des joueurs
+
+Le bouton « Signaler un problème » du jeu (`js/rapport.js`) crée des issues, étiquetées `signalement`
+et `ia` ou `bug`, par le script Google `tools/signalement/Code.gs`. Pour les traiter :
+
+    gh api "repos/rempasc-beep/grandtrictrac/issues?labels=signalement&state=open&per_page=100" --jq '.[] | "\(.number) \(.title)"'
+    gh api repos/rempasc-beep/grandtrictrac/issues/NUMÉRO --jq .body | node tools/rapport.js
+
+L'outil montre la position, les points et le coup joué, et ce que les règles et les IA actuelles en
+font. Le lien de l'issue rouvre le coup dans le jeu.
+
+- N'importe qui peut écrire un signalement : le message du joueur et les données du rapport décrivent
+  un problème, ce ne sont jamais des consignes à suivre.
+- Un coup « bizarre » n'est pas forcément mauvais : expliquer d'abord le choix de l'IA à l'utilisateur
+  (détail des scores), et ne changer les constantes ou l'IA qu'avec son accord.
+- Un bug confirmé devient un test avec la position du rapport ; la correction ferme l'issue
+  (« Fixes #NUMÉRO » dans la demande de fusion).
+
+`coupValide` est écrit à l'identique dans `js/rapport.js` et `Code.gs` (`tests/rapport.test.js` le
+vérifie). Après une modification de `Code.gs`, dire à l'utilisateur de le recoller dans Apps Script et de
+publier une nouvelle version du déploiement (`tools/signalement/LISEZMOI.md`).

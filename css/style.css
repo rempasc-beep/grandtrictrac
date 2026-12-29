@@ -377,6 +377,34 @@ main { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr; gri
   .jdet { margin-left: 0; }
 }
 
+/* Signaler un problème (js/rapport.js) : au-dessus du journal, d'où il s'ouvre aussi */
+#rapport { z-index: 28; }
+.rapport-box { max-width: 520px; }
+.rapport-box h2 { font-size: 1.5rem; letter-spacing: 1px; padding: 0 30px; }
+.rapport-types .mode-btn { max-width: none; }
+.rapport-form .option { margin-bottom: 14px; }
+.rapport-form .option.hidden, .rapport-form.hidden, #rapport-fin.hidden { display: none; }
+.rapport-form select { max-width: 100%; }
+.rapport-mot { display: block; }
+.rapport-mot textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 8px 10px; font: inherit; font-size: 1rem; resize: vertical;
+  background: #130e0b; color: #efe5cc; border: 1px solid #8a6a3a; border-radius: 4px; }
+.rapport-note { margin: 10px 0 0; font-size: 0.82rem; line-height: 1.4; color: #9c8a68; }
+.rapport-etat { min-height: 1.4em; margin: 8px 0 0; text-align: center; font-size: 0.9rem; color: #c9b88f; }
+.rapport-form .install-buttons { margin-top: 4px; padding-bottom: 4px; }
+.rapport-message { margin: 10px 0; text-align: center; line-height: 1.45; color: #efe5cc; }
+.jsignaler { display: block; margin: 10px 0 4px; }
+/* téléphone en paysage : tout le formulaire tient sans défiler, ou presque */
+@media (max-height: 480px) {
+  .rapport-box { max-width: 640px; }
+  .rapport-box h2 { margin-bottom: 6px; font-size: 1.15rem; }
+  .rapport-types { margin-bottom: 6px; }
+  .rapport-types .mode-btn { padding: 4px 10px; font-size: 0.9rem; letter-spacing: 0; }
+  .rapport-form .option { margin-bottom: 6px; }
+  .rapport-mot textarea { height: 3.4em; margin-top: 3px; padding: 4px 8px; }
+  .rapport-note { margin-top: 4px; font-size: 0.72rem; }
+  .rapport-etat { min-height: 0; margin: 2px 0 0; }
+}
+
 /* Écran tactile : boutons plus grands, pas de touche Espace (même requête que MOBILE dans ui.js) */
 @media (hover: none) and (pointer: coarse) {
   /* Textes des écrans HTML (accueil, aide, feuille de score…) : en rem, proportionnels au petit côté
