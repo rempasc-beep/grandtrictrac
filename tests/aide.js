@@ -11,6 +11,7 @@ const assert = require('assert');
 
 Object.assign(globalThis, require('../js/rules.js'));
 Object.assign(globalThis, require('../js/ai.js'));
+Object.assign(globalThis, require('../js/ecrire.js'));
 Object.assign(globalThis, require('../js/ia2.js'));
 
 const DOSSIER_REFERENCE = path.join(__dirname, 'reference');
@@ -159,6 +160,20 @@ function calculTenir(st0, me, [d1, d2], K = IA2_K) {
   return { choix: d.choix, delta: d.delta, vTenir: d.vTenir, coup: texteCoup(d.coup), stats: d.stats };
 }
 
+/* Partie à écrire : me vient de jeter d dans st (avant de marquer) ; affilee : trous d'affilée avant
+   le jet ; refaits : refaits qui précèdent. null si s'en aller ne lui fait pas gagner le marqué. */
+function calculMarque(st0, me, [d1, d2], affilee, refaits, K = IA2_K) {
+  const st = cloneState(st0);
+  st.ecrire = true; st.affilee = affilee.slice();
+  const moves = genMoves(st, me, d1, d2);
+  const ev = rollEvents(st, me, d1, d2, moves);
+  noteLance(st, me, d1, d2);
+  for (const e of ev) if (e.who === me) addPoints(st, me, e.pts);
+  if (!st.trouPending[me] || !ia2MarqueGagne(st, me)) return null;
+  const d = ia2DecisionMarque(st, me, d1, d2, moves, ev, refaits, K);
+  return Object.assign({}, d, { coup: texteCoup(d.coup), trous: st.trous.slice() });
+}
+
 /* Une partie de la nouvelle IA (Blanc) contre l'ancienne au niveau 1 (Vert), avec le hasard de
    la graine, arrêtée après demiTours demi-tours. Renvoie une ligne par demi-tour : joueur, dés,
    événements, décision de tenir, coup joué. */
@@ -249,6 +264,6 @@ function ecrireReference(nom, donnees) {
 
 module.exports = {
   enHex, deHex, etatVersJson, etatDepuisJson, position, hasard, positionsDeParties,
-  texteCoup, calculRegles, calculIa2, calculTenir, calculPartie,
+  texteCoup, calculRegles, calculIa2, calculTenir, calculMarque, calculPartie,
   memeValeur, parJson, lireReference, ecrireReference,
 };

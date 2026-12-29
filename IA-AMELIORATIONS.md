@@ -78,13 +78,13 @@ Raffinements possibles de cette répartition :
 - **Référence lente :** sur les scènes types, jouer les deux choix jusqu'à la fin de la relevée avec la vraie nouvelle IA, des centaines de fois. On mesurerait ainsi le biais de la politique rapide, comme pour la survie gloutonne.
 - **Bruit :** `V_tenir` est estimé à environ ± 3,4. On pourrait doubler `M_TENIR` pour les seules décisions serrées (|Δ| < 6, par exemple).
 - **Départs dans la simulation :** un joueur simulé qui fait un trou y tient toujours. S'en aller lui permettrait d'échapper à une enfilade, ce qui la rend moins grave qu'estimé.
-- **Fin de partie et partie à écrire :** à 11 trous, un trou de plus vaut la partie. Pour la partie à écrire, la couche `aiTrouDecisionEcrire` peut rester au-dessus de la nouvelle décision.
+- **Fin de partie et partie à écrire :** à 11 trous, un trou de plus vaut la partie. Dans la partie à écrire, `ia2DecisionMarque` décide quand s'en aller gagne le marqué ; quand on est mené ou à égalité, c'est encore `aiTrouDecisionEcrire`, et la même simulation pourrait la remplacer. Avant six trous, `ia2DecisionTrou` ne tient pas compte des trous d'affilée à protéger.
 
 ## 7. Autres nuances
 
 - **Qui jette ensuite :** après le jet de l'adversaire, c'est à nous de jouer, ce qui est un léger avantage. On pourrait l'ajouter avec une constante.
 - **Fin de partie :** à 11 trous, un trou de plus vaut la partie, et la valeur d'un trou devrait en tenir compte.
-- **Partie à écrire :** les trous ne s'y paient pas de la même façon (marqués, consolation, petite et grande bredouille, refaits).
+- **Partie à écrire :** les trous ne s'y paient pas de la même façon (marqués, consolation, petite et grande bredouille, refaits). Seule la décision de s'en aller en gagnant le marqué en tient compte, pas le choix des coups.
 - **Garde-fou `PRIME_TROU` :** si les matchs montrent que l'IA sacrifie des trous immédiats pour de la position, on ajoutera une prime au trou acquis. Elle traduirait ce que la marque ne voit pas : un trou ne se perd plus, et sur son propre jet il donne le droit de s'en aller.
 
 ## 8. Pleins (partie 2)

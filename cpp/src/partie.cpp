@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "ancienne.hpp"
+#include "ecrire.hpp"
 
 namespace tt {
 
@@ -83,6 +84,14 @@ static bool allerDuJoueur(const Joueur& j, const Etat& st, int me, int d1, int d
   return j.tenir ? !ia2DecisionTrou(st, me, d1, d2, moves, ev, Ia2K{}).tenir : aiTrouDecision(st, me, true);
 }
 
+/* Partie à écrire (aiChoixTrou de js/ui.js) ; true : s'en aller. */
+static bool allerMarque(const Joueur& j, const Etat& st, int me, int d1, int d2, const Coups& moves, const Evenements& ev, int refaits) {
+  if (!j.nouvelle) return aiTrouDecisionEcrire(st, me, true, refaits);
+  if (!marqueFini(st.trous)) return allerDuJoueur(j, st, me, d1, d2, moves, ev, nullptr);
+  if (!jsVrai(j.K.DECISION_MARQUE) || !ia2MarqueGagne(st, me)) return aiTrouDecisionEcrire(st, me, true, refaits);
+  return !ia2DecisionMarque(st, me, d1, d2, moves, ev, refaits, j.Ktenir, &j.K).tenir;
+}
+
 using Horloge = std::chrono::steady_clock;
 static double msDepuis(Horloge::time_point t0) {
   return std::chrono::duration<double, std::milli>(Horloge::now() - t0).count();
@@ -133,6 +142,55 @@ void jouerPartie(const Joueur* joueurs[2], Aleatoire& hasard, TempsJoueur* temps
   }
   trous[0] = st.trous[0];
   trous[1] = st.trous[1];
+}
+
+void jouerMarque(const Joueur* joueurs[2], int premier, Aleatoire& hasard, CompteMarque* compte[2], int points[2], int& bred) {
+  Coups moves;
+  Evenements ev;
+  int me = premier;
+  points[0] = points[1] = 0;
+  bred = 0;
+  for (int refaits = 0;; refaits++) {
+    Etat st = newState();
+    st.ecrire = true;
+    ResultatMarque r{-1, 0, 0};
+    for (int tours = 0;; tours++) {
+      if (tours >= 4000) { r = resultatMarque(st.trous, st.affilee, refaits); break; }
+      const int d1 = lancerDe(hasard), d2 = lancerDe(hasard), opp = 1 - me;
+      genMoves(st, me, d1, d2, moves);
+      rollEvents(st, me, d1, d2, &moves, ev);
+      noteLance(st, me, d1, d2);
+      applyEvents(st, ev, me, true);
+      if (st.trouPending[me]) {
+        st.trouPending[me] = 0;
+        const bool aller = allerMarque(*joueurs[me], st, me, d1, d2, moves, ev, refaits);
+        if (ia2MarqueGagne(st, me)) {
+          CompteMarque& c = compte[me][resultatMarque(st.trous, st.affilee, refaits).bred];
+          c.n++;
+          if (aller) c.aller++;
+        }
+        if (aller) {
+          if (marqueFini(st.trous)) { r = resultatMarque(st.trous, st.affilee, refaits); break; }
+          st.releve++;
+          st.points[0] = st.points[1] = 0;
+          st.bredouille[0] = st.bredouille[1] = false;
+          resetRelevee(st);
+          continue;
+        }
+      }
+      applyEvents(st, ev, me, false);
+      st.trouPending[opp] = 0;
+      if (moves.n) {
+        const Coup& mv = moves.c[coupDuJoueur(*joueurs[me], st, me, d1, d2, moves, hasard)];
+        std::memcpy(st.b[me], mv.final, 25);
+        st.off[me] = mv.off;
+      }
+      if (st.off[me] == 15) { st.releve++; resetRelevee(st); continue; }
+      me = opp;
+    }
+    if (r.gagnant >= 0) { points[r.gagnant] = r.points; bred = r.bred; return; }
+    me = premier;   // refait : commencé par qui avait la primauté
+  }
 }
 
 std::string toFixed(double x, int chiffres) {

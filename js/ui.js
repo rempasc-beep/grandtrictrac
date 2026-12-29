@@ -1373,13 +1373,15 @@ const LEVEL_IA2 = 3;
 /* L'ordinateur (c) vient de gagner un trou sur son jet : tenir ou s'en aller ? Renvoie une promesse
    (la nouvelle IA calcule dans des workers). */
 function aiChoixTrou(st, c) {
-  /* partie à écrire, dès six trous : s'en aller termine le marqué, la règle de l'ancienne IA en tient compte */
-  if (st.ecrire && Math.max(st.trous[0], st.trous[1]) >= 6) return Promise.resolve(aiTrouDecisionEcrire(st, c, true, G.partie.refaits));
-  if (G.level === LEVEL_IA2 && G.dice) {
-    const ev = G.jetEv || (G.turnStart && rollEvents(G.turnStart, c, G.dice[0], G.dice[1], G.moves));
-    if (ev) return IA2P.decisionTrou(st, c, G.dice[0], G.dice[1], G.moves, ev);
+  /* partie à écrire, dès six trous : s'en aller termine le marqué. La nouvelle IA pèse ce qu'elle a en
+     main quand elle le gagnerait ainsi ; sinon, la règle de l'ancienne IA en tient compte. */
+  const fin = st.ecrire && marqueFini(st.trous), refaits = G.partie.refaits;
+  if (G.level === LEVEL_IA2 && G.dice && (!fin || ia2MarqueGagne(st, c))) {
+    const [d1, d2] = G.dice;
+    const ev = G.jetEv || (G.turnStart && rollEvents(G.turnStart, c, d1, d2, G.moves));
+    if (ev) return fin ? IA2P.decisionMarque(st, c, d1, d2, G.moves, ev, refaits) : IA2P.decisionTrou(st, c, d1, d2, G.moves, ev);
   }
-  return Promise.resolve(st.ecrire ? aiTrouDecisionEcrire(st, c, true, G.partie.refaits) : aiTrouDecision(st, c, true));
+  return Promise.resolve(st.ecrire ? aiTrouDecisionEcrire(st, c, true, refaits) : aiTrouDecision(st, c, true));
 }
 /* Celui qui vient de gagner un trou tient (cb : le jeu continue) ou s'en va, avant de bouger ses
    dames. S'il s'en va, l'adversaire ne marque pas ses points du jet. */

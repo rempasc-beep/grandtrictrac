@@ -47,6 +47,13 @@ struct TempsJoueur {
    hasardAller : tirages des joueurs à probaAller ≥ 0, à part pour ne pas déranger la suite des dés. */
 void jouerPartie(const Joueur* joueurs[2], Aleatoire& hasard, TempsJoueur* temps[2], int trous[2], Aleatoire* hasardAller = nullptr);
 
+/* Un marqué de partie à écrire : douze trous et plus, jusqu'à ce qu'un joueur s'en aille quand l'un
+   des deux a six trous ; un refait se rejoue, avec sa consolation. Remplit points[Blanc, Vert] (ceux
+   du marqué, zéro pour le perdant) et bred (0, 1 petite, 2 grande bredouille). premier : qui jette le
+   premier. compte[bred] reçoit, par joueur, les décisions prises quand s'en aller gagne le marqué. */
+struct CompteMarque { long n = 0, aller = 0; };
+void jouerMarque(const Joueur* joueurs[2], int premier, Aleatoire& hasard, CompteMarque* compte[2], int points[2], int& bred);
+
 /* Résultat d'un match de A contre B, et ses lignes dans le format de tools/match.js. */
 struct ResultatMatch {
   std::string A, B;
