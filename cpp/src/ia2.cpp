@@ -20,7 +20,7 @@ const ChampIa2K CHAMPS_IA2K[] = {
   CHAMP_(VALEUR_TROU), CHAMP_(PART_AVANT_TROU), CHAMP_(COURBURE), CHAMP_(BONUS_BREDOUILLE_PREMIER),
   CHAMP_(BONUS_BREDOUILLE_SECOND), CHAMP_(BONUS_DEBREDOUILLE), CHAMP_(POIDS_PLEINS), CHAMP_(N_SURVIE),
   CHAMP_(VALEUR_RANG_1), CHAMP_(VALEUR_RANG_2), CHAMP_(C_CASE), CHAMP_(C_DEMI), CHAMP_(C_CASE_FAITE),
-  CHAMP_(C_DEMI_FAITE), CHAMP_(BONUS_COIN), CHAMP_(BONUS_COIN_PROCHAIN), CHAMP_(H_TENIR), CHAMP_(M_TENIR),
+  CHAMP_(C_DEMI_FAITE), CHAMP_(C_JAN_PERDU), CHAMP_(BONUS_COIN), CHAMP_(BONUS_COIN_PROCHAIN), CHAMP_(H_TENIR), CHAMP_(M_TENIR),
   CHAMP_(V_DEPART), CHAMP_(SEUIL_TENIR), CHAMP_(DECISION_TENIR), CHAMP_(GRAINE_TENIR), CHAMP_(POINTS_PAR_PLACE),
   CHAMP_(DECISION_MARQUE), CHAMP_(PRIX_MARQUE), CHAMP_(PRUDENCE_SIMPLE), CHAMP_(PRUDENCE_PETITE), CHAMP_(PRUDENCE_GRANDE),
 };
@@ -289,6 +289,17 @@ double ia2ScorePleins(const Etat& st, int me, const PoidsJans& v1, const Ia2K& K
   for (int jan = 0; jan < NB_JANS; jan++) if (v1.present[jan] && v1.v[jan] > 0) jans[nj++] = jan;
   const int8_t* m = st.b[me];
   double s = 0;
+  /* un jan que le coup condamne : seulement la pénalité, ni cases défaites ni cases à venir
+     (C_JAN_PERDU négatif : ancien calcul, le temps des essais) */
+  if (K.C_JAN_PERDU >= 0) {
+    int nv = 0;
+    for (int k = 0; k < nj; k++) {
+      const int jan = jans[k];
+      if (isPlein(m, jan) || canStillFill(m, JAN_LO[jan])) jans[nv++] = jan;
+      else if (m0) s -= K.C_JAN_PERDU * v1.v[jan];
+    }
+    nj = nv;
+  }
   if (m0) {
     for (int k = 0; k < nj; k++) {
       const int jan = jans[k];

@@ -29,6 +29,7 @@ struct Ia2K {
   double C_DEMI = 0.5;
   double C_CASE_FAITE = 3;
   double C_DEMI_FAITE = 0.75;
+  double C_JAN_PERDU = -1;
   double BONUS_COIN = 4;
   double BONUS_COIN_PROCHAIN = 2.5;
   double H_TENIR = 60;
